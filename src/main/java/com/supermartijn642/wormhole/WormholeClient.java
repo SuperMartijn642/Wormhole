@@ -18,8 +18,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.state.level.BlockOutlineRenderState;
 import net.minecraft.core.BlockPos;
@@ -94,7 +94,7 @@ public class WormholeClient implements ClientModInitializer {
         context.levelState().setData(GENERATOR_HIGHLIGHT_DATA, state);
     }
 
-    private static boolean onBlockHighlightDraw(LevelRenderContext context, BlockOutlineRenderState outlineRenderState){
+    private static boolean onBlockHighlightDraw(LevelSubmitContext context, BlockOutlineRenderState outlineRenderState){
         GeneratorHighlightState state = context.levelState().getData(GENERATOR_HIGHLIGHT_DATA);
         if(state == null)
             return true;

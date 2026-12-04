@@ -3,11 +3,10 @@ package com.supermartijn642.wormhole.portal.screen;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.supermartijn642.core.ClientUtils;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
@@ -17,6 +16,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
+
+import java.util.List;
 
 /**
  * Created 2/2/2021 by SuperMartijn642
@@ -41,9 +42,9 @@ public class ScreenBlockRenderer {
         poseStack.translate(-0.5, -0.5, -0.5);
 
         BlockStateModel model = ClientUtils.getMinecraft().getModelManager().getBlockStateModelSet().get(state);
-        QuadEmitter emitter = BLOCK_RENDER_STATE.setupMesh(IDENTITY_MATRIX, model.hasMaterialFlag(BakedQuad.FLAG_TRANSLUCENT));
+        List<BlockStateModelPart> parts = BLOCK_RENDER_STATE.setupModel(IDENTITY_MATRIX, model.hasMaterialFlag(BakedQuad.FLAG_TRANSLUCENT));
         RANDOM_SOURCE.setSeed(state.getSeed(BlockPos.ZERO));
-        model.emitQuads(emitter, BlockAndTintGetter.EMPTY, BlockPos.ZERO, state, RANDOM_SOURCE, _ -> false);
+        model.collectParts(RANDOM_SOURCE, parts);
         BLOCK_RENDER_STATE.submit(poseStack, output, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
 
         poseStack.popPose();

@@ -7,22 +7,24 @@ import com.supermartijn642.wormhole.PortalBlock;
 import com.supermartijn642.wormhole.extensions.RenderTypeExtension;
 import com.supermartijn642.wormhole.portal.PortalShape;
 import it.unimi.dsi.fastutil.ints.IntList;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.ItemRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.LightCoordsUtil;
@@ -33,6 +35,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
@@ -55,13 +58,12 @@ public class PortalRendererHelper {
     private static final RandomSource RANDOM_SOURCE = RandomSource.create();
 
     /**
-     * Copy of {@link Sheets.translucentBlockSheet()}
+     * Copy of {@link net.minecraft.client.renderer.rendertype.RenderTypes#itemTranslucent} with the block atlas
      */
     private static final RenderType INVALID_BLOCKS_RENDER_TYPE = RenderType.create(
         "wormhole_invalid_blocks",
-        RenderSetup.builder(RenderPipelines.ITEM_TRANSLUCENT)
+        RenderSetup.builder(stage -> RenderPipelines.item(new RenderPipelines.ItemParameters(ItemRenderPipelineVariant.TRANSLUCENT, stage)))
             .withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS)
-            .setOitPipelines(RenderPipelines.OIT_ITEM)
             .useLightmap()
             .useOverlay()
             .affectsCrumbling()
@@ -112,7 +114,7 @@ public class PortalRendererHelper {
             BlockModelRenderState blockRenderState = renderState.frameBlockRenderStates.get(index);
             blockRenderState.clear();
             BlockStateModel model = ClientUtils.getMinecraft().getModelManager().getBlockStateModelSet().get(state);
-            QuadEmitter emitter = blockRenderState.setupMesh(IDENTITY_MATRIX, model.hasMaterialFlag(BakedQuad.FLAG_TRANSLUCENT));
+            List<BlockStateModelPart> parts = blockRenderState.setupModel(IDENTITY_MATRIX, model.hasMaterialFlag(BakedQuad.FLAG_TRANSLUCENT));
             RANDOM_SOURCE.setSeed(state.getSeed(pos));
             Predicate<Direction> cullTest = side -> {
                 if(side == null)
@@ -121,7 +123,7 @@ public class PortalRendererHelper {
                 BlockState neighbor = frame.contains(DUMMY_BLOCK_POS) ? level.getBlockState(DUMMY_BLOCK_POS) : Blocks.AIR.defaultBlockState();
                 return !Block.shouldRenderFace(state, neighbor, side);
             };
-            model.emitQuads(emitter, level, pos, state, RANDOM_SOURCE, cullTest);
+            collectCulledParts(model, parts, cullTest);
             IntList tintLayers = blockRenderState.tintLayers();
             for(BlockTintSource tintSource : ClientUtils.getMinecraft().getBlockColors().getTintSources(state))
                 tintLayers.add(tintSource.colorInWorld(state, level, pos));
@@ -163,7 +165,7 @@ public class PortalRendererHelper {
             BlockModelRenderState blockRenderState = renderState.areaBlockRenderStates.get(index);
             blockRenderState.clear();
             BlockStateModel model = ClientUtils.getMinecraft().getModelManager().getBlockStateModelSet().get(state);
-            QuadEmitter emitter = blockRenderState.setupMesh(IDENTITY_MATRIX, model.hasMaterialFlag(BakedQuad.FLAG_TRANSLUCENT));
+            List<BlockStateModelPart> parts = blockRenderState.setupModel(IDENTITY_MATRIX, model.hasMaterialFlag(BakedQuad.FLAG_TRANSLUCENT));
             RANDOM_SOURCE.setSeed(state.getSeed(pos));
             Predicate<Direction> cullTest = side -> {
                 if(side == null)
@@ -172,7 +174,7 @@ public class PortalRendererHelper {
                 BlockState neighbor = area.contains(DUMMY_BLOCK_POS) ? level.getBlockState(DUMMY_BLOCK_POS) : Blocks.AIR.defaultBlockState();
                 return !Block.shouldRenderFace(state, neighbor, side);
             };
-            model.emitQuads(emitter, level, pos, state, RANDOM_SOURCE, cullTest);
+            collectCulledParts(model, parts, cullTest);
             IntList tintLayers = blockRenderState.tintLayers();
             for(BlockTintSource tintSource : ClientUtils.getMinecraft().getBlockColors().getTintSources(state))
                 tintLayers.add(tintSource.colorInWorld(state, level, pos));
@@ -195,6 +197,45 @@ public class PortalRendererHelper {
             renderState.areaEntityRenderStates.set(index, entityRenderState);
         }
         renderState.areaCount = index + 1;
+    }
+
+    /**
+     * Collects the model's parts and hides the faces for which the cull test returns true.
+     */
+    private static void collectCulledParts(BlockStateModel model, List<BlockStateModelPart> output, Predicate<Direction> cullTest){
+        model.collectParts(RANDOM_SOURCE, output);
+        int culledFaces = 0;
+        for(Direction side : Direction.values()){
+            if(cullTest.test(side))
+                culledFaces |= 1 << side.ordinal();
+        }
+        if(culledFaces == 0)
+            return;
+        for(int i = 0; i < output.size(); i++)
+            output.set(i, new CulledModelPart(output.get(i), culledFaces));
+    }
+
+    private record CulledModelPart(BlockStateModelPart part, int culledFaces) implements BlockStateModelPart {
+
+        @Override
+        public List<BakedQuad> getQuads(@Nullable Direction direction){
+            return direction != null && (this.culledFaces & (1 << direction.ordinal())) != 0 ? List.of() : this.part.getQuads(direction);
+        }
+
+        @Override
+        public boolean useAmbientOcclusion(){
+            return this.part.useAmbientOcclusion();
+        }
+
+        @Override
+        public Material.Baked particleMaterial(){
+            return this.part.particleMaterial();
+        }
+
+        @Override
+        public @BakedQuad.MaterialFlags int materialFlags(){
+            return this.part.materialFlags();
+        }
     }
 
     public static void submitPortal(PoseStack poseStack, SubmitNodeCollector output, RenderState renderState, float width, float height){
