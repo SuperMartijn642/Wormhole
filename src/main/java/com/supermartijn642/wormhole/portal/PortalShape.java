@@ -241,22 +241,22 @@ public class PortalShape {
                 this.area.add(new BlockPos(pos.getInteger("x"), pos.getInteger("y"), pos.getInteger("z")));
             }
             NBTTagCompound frameTag = tag.getCompoundTag("frame");
-            for(int i = 0; i < areaTag.getSize(); i++){
+            for(int i = 0; i < frameTag.getSize(); i++){
                 NBTTagCompound pos = frameTag.getCompoundTag("" + i);
                 this.frame.add(new BlockPos(pos.getInteger("x"), pos.getInteger("y"), pos.getInteger("z")));
             }
             NBTTagCompound stabilizerTag = tag.getCompoundTag("stabilizers");
-            for(int i = 0; i < areaTag.getSize(); i++){
+            for(int i = 0; i < stabilizerTag.getSize(); i++){
                 NBTTagCompound pos = stabilizerTag.getCompoundTag("" + i);
                 this.stabilizers.add(new BlockPos(pos.getInteger("x"), pos.getInteger("y"), pos.getInteger("z")));
             }
             NBTTagCompound energyCellsTag = tag.getCompoundTag("energyCells");
-            for(int i = 0; i < areaTag.getSize(); i++){
+            for(int i = 0; i < energyCellsTag.getSize(); i++){
                 NBTTagCompound pos = energyCellsTag.getCompoundTag("" + i);
                 this.energyCells.add(new BlockPos(pos.getInteger("x"), pos.getInteger("y"), pos.getInteger("z")));
             }
             NBTTagCompound targetCellsTag = tag.getCompoundTag("targetCells");
-            for(int i = 0; i < areaTag.getSize(); i++){
+            for(int i = 0; i < targetCellsTag.getSize(); i++){
                 NBTTagCompound pos = targetCellsTag.getCompoundTag("" + i);
                 this.targetCells.add(new BlockPos(pos.getInteger("x"), pos.getInteger("y"), pos.getInteger("z")));
             }
