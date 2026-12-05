@@ -180,6 +180,9 @@ public class PortalGroupCapability {
     public void readGroup(CompoundTag tag){
         if(tag.contains("group")){
             PortalGroup group = new PortalGroup(this.level, tag.getCompound("group"));
+            PortalGroup oldGroup = this.groupsByPosition.get(group.shape.frame.get(0));
+            if(oldGroup != null)
+                this.groups.remove(oldGroup);
             this.groups.add(group);
             group.shape.frame.forEach(pos -> this.groupsByPosition.put(pos, group));
             group.shape.area.forEach(pos -> this.groupsByPosition.put(pos, group));
