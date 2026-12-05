@@ -109,8 +109,10 @@ public class CoalGeneratorBlockEntity extends GeneratorBlockEntity implements II
 
     @Override
     public void setStackInSlot(int slot, ItemStack stack){
-        if(slot == 0)
+        if(slot == 0){
             this.stack = stack.copy();
+            this.dataChanged();
+        }
     }
 
     @Override
@@ -125,10 +127,11 @@ public class CoalGeneratorBlockEntity extends GeneratorBlockEntity implements II
             return stack;
 
         int count = Math.min(stack.getMaxStackSize() - this.stack.getCount(), stack.getCount());
-        if(!simulate){
+        if(!simulate && count > 0){
             ItemStack newStack = stack.copy();
             newStack.setCount(this.stack.getCount() + count);
             this.stack = newStack;
+            this.dataChanged();
         }
 
         ItemStack result = stack.copy();
