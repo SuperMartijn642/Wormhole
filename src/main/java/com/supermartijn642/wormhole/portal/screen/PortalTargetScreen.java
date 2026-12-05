@@ -61,6 +61,7 @@ public class PortalTargetScreen extends PortalGroupScreen {
     public final Hand hand;
 
     private int scrollOffset = 0;
+    private double scrollRemainder = 0;
     private int selectedPortalTarget;
     private int selectedDeviceTarget = -1;
     private final List<LabelWidget> portalTargetNameLabels = new LinkedList<>();
@@ -381,7 +382,11 @@ public class PortalTargetScreen extends PortalGroupScreen {
     @Override
     protected boolean mouseScrolled(int mouseX, int mouseY, double scrollAmount, boolean hasBeenHandled, PortalGroup object){
         if(!hasBeenHandled && mouseX >= 5 && mouseX <= 135 && mouseY >= 16 && mouseY <= 183){
-            this.scroll(-(int)scrollAmount);
+            this.scrollRemainder -= scrollAmount;
+            int amount = (int)this.scrollRemainder;
+            this.scrollRemainder -= amount;
+            if(amount != 0)
+                this.scroll(amount);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollAmount, hasBeenHandled, object);
