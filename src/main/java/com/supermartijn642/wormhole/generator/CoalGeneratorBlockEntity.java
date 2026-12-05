@@ -34,6 +34,8 @@ public class CoalGeneratorBlockEntity extends GeneratorBlockEntity implements II
     @Override
     public void update(){
         super.update();
+        if(this.level.isClientSide())
+            return;
 
         if(this.energy < this.energyCapacity){
             if(this.burnTime > 0){
@@ -63,10 +65,9 @@ public class CoalGeneratorBlockEntity extends GeneratorBlockEntity implements II
             this.dataChanged();
         }
 
-        BlockState state = this.level.getBlockState(this.worldPosition);
-        boolean lit = this.getBlockState().getValue(CoalGeneratorBlock.LIT);
-        if(lit != this.burnTime > 0)
-            this.level.setBlockAndUpdate(this.worldPosition, state.setValue(CoalGeneratorBlock.LIT, !lit));
+        BlockState state = this.getBlockState();
+        if(state.hasProperty(CoalGeneratorBlock.LIT) && state.getValue(CoalGeneratorBlock.LIT) != this.burnTime > 0)
+            this.level.setBlockAndUpdate(this.worldPosition, state.setValue(CoalGeneratorBlock.LIT, this.burnTime > 0));
     }
 
     @Override
