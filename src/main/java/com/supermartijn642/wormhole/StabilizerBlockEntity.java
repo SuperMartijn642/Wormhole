@@ -192,7 +192,7 @@ public class StabilizerBlockEntity extends PortalGroupBlockEntity implements ITa
         this.energy = tag.hasKey("energy") ? tag.getInteger("energy") : 0;
 
         if(tag.hasKey("group")){ // for older versions
-            NBTTagCompound groupTag = new NBTTagCompound();
+            NBTTagCompound groupTag = tag.getCompoundTag("group");
             if(groupTag.hasKey("target"))
                 this.targets.set(0, PortalTarget.read(groupTag.getCompoundTag("target")));
         }
