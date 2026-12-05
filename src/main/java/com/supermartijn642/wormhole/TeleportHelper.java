@@ -29,9 +29,6 @@ public class TeleportHelper {
     public static boolean queTeleport(Entity entity, PortalTarget target){
         if(!canTeleport(entity, target))
             return false;
-        for(Entity passenger : entity.getRecursivePassengers())
-            if(passenger instanceof EntityPlayer)
-                return false;
 
         Entity lowestEntity = entity.getLowestRidingEntity();
         if(!entity.world.isRemote){
@@ -42,10 +39,17 @@ public class TeleportHelper {
     }
 
     public static boolean canTeleport(Entity entity, PortalTarget target){
+        for(Entity passenger : entity.getRecursivePassengers())
+            if(passenger instanceof EntityPlayer)
+                return false;
+        return canTeleportVehicle(entity, target);
+    }
+
+    private static boolean canTeleportVehicle(Entity entity, PortalTarget target){
         if(entity.world.isRemote || !target.getLevel(entity.getServer()).isPresent())
             return false;
         if(entity.isPassenger(entity))
-            return canTeleport(entity.getLowestRidingEntity(), target);
+            return canTeleportVehicle(entity.getLowestRidingEntity(), target);
 
         for(Entity rider : entity.getRecursivePassengers()){
             NBTTagCompound tag = rider.getEntityData();
