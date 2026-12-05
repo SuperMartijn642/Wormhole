@@ -29,7 +29,7 @@ public class PortalGroupBlockEntity extends BaseBlockEntity implements TickableB
 
     @Override
     public void update(){
-        if(this.hasGroup())
+        if(!this.level.isClientSide() && this.hasGroup())
             this.getGroup().tick();
     }
 
