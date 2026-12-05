@@ -32,9 +32,6 @@ public class TeleportHelper {
     public static boolean queTeleport(Entity entity, PortalTarget target){
         if(!canTeleport(entity, target))
             return false;
-        for(Entity passenger : entity.getIndirectPassengers())
-            if(passenger instanceof Player)
-                return false;
 
         Entity lowestEntity = entity.getRootVehicle();
         if(!entity.level().isClientSide){
@@ -45,10 +42,17 @@ public class TeleportHelper {
     }
 
     public static boolean canTeleport(Entity entity, PortalTarget target){
+        for(Entity passenger : entity.getIndirectPassengers())
+            if(passenger instanceof Player)
+                return false;
+        return canTeleportVehicle(entity, target);
+    }
+
+    private static boolean canTeleportVehicle(Entity entity, PortalTarget target){
         if(entity.level().isClientSide || !target.getLevel(entity.getServer()).isPresent())
             return false;
         if(entity.isPassenger())
-            return canTeleport(entity.getRootVehicle(), target);
+            return canTeleportVehicle(entity.getRootVehicle(), target);
 
         for(Entity rider : entity.getIndirectPassengers()){
             if(rider.isOnPortalCooldown())
