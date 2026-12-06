@@ -251,12 +251,9 @@ public class PortalGroup {
             return;
 
         if(WormholeConfig.requirePower.get()){
-            int energy = this.getStoredEnergy();
             int cost = this.getTeleportEnergyCost();
-            if(energy < cost){
-                this.drainEnergy(energy);
+            if(this.getStoredEnergy() < cost)
                 return;
-            }
             this.drainEnergy(cost);
         }
 
