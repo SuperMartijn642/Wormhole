@@ -10,7 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
 
@@ -71,10 +70,6 @@ public class PortalTarget {
 
     public BlockPos getPos(){
         return new BlockPos(this.x, this.y, this.z);
-    }
-
-    public Vec3 getCenteredPos(){
-        return new Vec3(this.x + 0.5, this.y + 0.2, this.z + 0.5);
     }
 
     public Component getDimensionDisplayName(){
