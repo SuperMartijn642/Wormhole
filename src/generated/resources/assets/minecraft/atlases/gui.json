@@ -126,6 +126,14 @@
     },
     {
       "type": "minecraft:single",
+      "resource": "wormhole:gui/select_target_screen/scrollbar_thumb"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/select_target_screen/scrollbar_thumb_hover"
+    },
+    {
+      "type": "minecraft:single",
       "resource": "wormhole:gui/select_target_screen/checkmark_icon"
     },
     {
