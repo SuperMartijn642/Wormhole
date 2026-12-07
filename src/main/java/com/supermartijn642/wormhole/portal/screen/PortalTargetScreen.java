@@ -5,9 +5,7 @@ import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.EnergyFormat;
 import com.supermartijn642.core.TextComponents;
 import com.supermartijn642.core.gui.ScreenUtils;
-import com.supermartijn642.core.gui.widget.premade.AbstractButtonWidget;
-import com.supermartijn642.core.gui.widget.premade.ButtonWidget;
-import com.supermartijn642.core.gui.widget.premade.LabelWidget;
+import com.supermartijn642.core.gui.widget.premade.*;
 import com.supermartijn642.wormhole.Wormhole;
 import com.supermartijn642.wormhole.WormholeClient;
 import com.supermartijn642.wormhole.portal.PortalGroup;
@@ -49,6 +47,7 @@ public class PortalTargetScreen extends PortalGroupScreen {
     private static final ResourceLocation DIRECTION_ICON = getTexture("select_target_screen/direction_icon");
     private static final ResourceLocation STAR_ICON = getTexture("select_target_screen/star_icon");
     private static final ResourceLocation SEPARATOR = getTexture("select_target_screen/separator");
+    private static final ResourceLocation SCROLLBAR_THUMB = getTexture("select_target_screen/scrollbar_thumb"), SCROLLBAR_THUMB_HOVER = getTexture("select_target_screen/scrollbar_thumb_hover");
 
     private static ResourceLocation getTexture(String name){
         return new ResourceLocation("wormhole", "textures/gui/" + name + ".png");
@@ -57,14 +56,20 @@ public class PortalTargetScreen extends PortalGroupScreen {
     private static final int WIDTH = 240, HEIGHT = 185;
     private static final int WIDTH_WITH_DEVICE = 353, HEIGHT_WITH_DEVICE = 185;
 
+    private static final int VISIBLE_ROWS = 10;
+    private static final int SCROLLBAR_X = 136, SCROLLBAR_Y = 16, SCROLLBAR_WIDTH = 4, SCROLLBAR_HEIGHT = 160, MIN_THUMB_HEIGHT = 8;
+
     private final boolean hasTargetDevice;
     public final InteractionHand hand;
 
+    // Scroll offset of the portal target list in pixels
     private int scrollOffset = 0;
     private double scrollRemainder = 0;
     private int selectedPortalTarget;
     private int selectedDeviceTarget = -1;
-    private final List<LabelWidget> portalTargetNameLabels = new LinkedList<>();
+    private ScrollbarWidget scrollbar;
+    private int scrollbarThumbHeight;
+    private final List<TargetNameLabel> portalTargetNameLabels = new LinkedList<>();
     private final List<ArrowButton> portalUpArrows = new LinkedList<>();
     private final List<ArrowButton> portalDownArrows = new LinkedList<>();
     private final List<LabelWidget> deviceTargetNameLabels = new LinkedList<>();
@@ -92,7 +97,7 @@ public class PortalTargetScreen extends PortalGroupScreen {
     public PortalTargetScreen(BlockPos pos, int scrollOffset, int selectedPortalTarget, int selectedDeviceTarget){
         this(pos);
         if(this.validateObjectOrClose())
-            this.scrollOffset = Math.min(scrollOffset, Math.max(0, this.object.getTotalTargetCapacity() - 10));
+            this.scrollOffset = Math.min(scrollOffset, this.maxScrollOffset());
         this.selectedPortalTarget = selectedPortalTarget;
         this.selectedDeviceTarget = selectedDeviceTarget;
     }
@@ -115,6 +120,7 @@ public class PortalTargetScreen extends PortalGroupScreen {
     @Override
     protected void addWidgets(PortalGroup group){
         this.addPortalTargetWidgets(group);
+        this.updateScrollbar();
         if(this.hasTargetDevice)
             this.addDeviceTargetWidgets();
 
@@ -143,9 +149,10 @@ public class PortalTargetScreen extends PortalGroupScreen {
         ScreenUtils.drawTexture(poseStack, 0, 0, this.width(), this.height());
 
         // draw target select highlight
-        if(this.selectedPortalTarget >= this.scrollOffset && this.selectedPortalTarget < this.scrollOffset + 10){
+        int selectedY = 16 + 16 * this.selectedPortalTarget - this.scrollOffset;
+        if(this.selectedPortalTarget >= 0 && selectedY > 0 && selectedY < 176){
             ScreenUtils.bindTexture(SELECT_HIGHLIGHT);
-            ScreenUtils.drawTexture(poseStack, 5, 16 + 16 * (this.selectedPortalTarget - this.scrollOffset), 130, 16);
+            ScreenUtils.withScissor(poseStack, 5, 16, 130, 160, () -> ScreenUtils.drawTexture(poseStack, 5, selectedY, 130, 16));
         }else if(this.hasTargetDevice && this.selectedDeviceTarget >= 0 && this.selectedDeviceTarget < 10){
             ScreenUtils.bindTexture(SELECT_HIGHLIGHT_DEVICE);
             ScreenUtils.drawTexture(poseStack, 242, 16 + 16 * this.selectedDeviceTarget, 106, 16);
@@ -158,6 +165,17 @@ public class PortalTargetScreen extends PortalGroupScreen {
     protected void render(PoseStack poseStack, int mouseX, int mouseY, PortalGroup group){
         super.render(poseStack, mouseX, mouseY, group);
 
+        // draw scrollbar thumb over the scrollbar widget's own scroller
+        if(this.scrollbar != null && this.canScroll()){
+            float thumbY = this.thumbY();
+            int thumbHeight = this.scrollbarThumbHeight;
+            boolean hovered = (this.dragging && this.focusedWidget == this.scrollbar) || (mouseX >= SCROLLBAR_X && mouseX < SCROLLBAR_X + SCROLLBAR_WIDTH && mouseY >= thumbY && mouseY < thumbY + thumbHeight);
+            ScreenUtils.bindTexture(hovered ? SCROLLBAR_THUMB_HOVER : SCROLLBAR_THUMB);
+            ScreenUtils.drawTexture(poseStack, SCROLLBAR_X, thumbY, SCROLLBAR_WIDTH, 2, 0, 0, 1, 2 / 8f);
+            ScreenUtils.drawTexture(poseStack, SCROLLBAR_X, thumbY + 2, SCROLLBAR_WIDTH, thumbHeight - 4, 0, 2 / 8f, 1, 4 / 8f);
+            ScreenUtils.drawTexture(poseStack, SCROLLBAR_X, thumbY + thumbHeight - 2, SCROLLBAR_WIDTH, 2, 0, 6 / 8f, 1, 2 / 8f);
+        }
+
         // draw titles
         ScreenUtils.drawCenteredString(poseStack, TextComponents.translation("wormhole.portal.targets.gui.title").get(), 70, 3, Integer.MAX_VALUE);
         if(this.hasTargetDevice)
@@ -165,10 +183,10 @@ public class PortalTargetScreen extends PortalGroupScreen {
 
         // draw hover highlight
         if(mouseX > 5 && mouseX < 135 && mouseY > 16 && mouseY < 176){
-            int targetIndex = (mouseY - 16) / 16;
-            if(group.getTarget(targetIndex + this.scrollOffset) != null){
+            int targetIndex = (mouseY - 16 + this.scrollOffset) / 16;
+            if(group.getTarget(targetIndex) != null){
                 ScreenUtils.bindTexture(HOVER_HIGHLIGHT);
-                ScreenUtils.drawTexture(poseStack, 5, 16 + targetIndex * 16, 130, 16);
+                ScreenUtils.withScissor(poseStack, 5, 16, 130, 160, () -> ScreenUtils.drawTexture(poseStack, 5, 16 + targetIndex * 16 - this.scrollOffset, 130, 16));
             }
         }else if(this.hasTargetDevice && mouseX > 242 && mouseX < 348 && mouseY > 16 && mouseY < 176){
             int targetIndex = (mouseY - 16) / 16;
@@ -180,14 +198,17 @@ public class PortalTargetScreen extends PortalGroupScreen {
 
         int activeTarget = group.getActiveTargetIndex();
         // draw target numbers
-        for(int count = 0; count < Math.min(10, this.portalTargetNameLabels.size()); count++){
-            if(count + this.scrollOffset != activeTarget)
-                ScreenUtils.drawCenteredString(poseStack, this.scrollOffset + count + 1 + ".", 14, 21 + count * 16);
-            else{
-                ScreenUtils.bindTexture(STAR_ICON);
-                ScreenUtils.drawTexture(poseStack, 8, 19 + 16 * count, 10, 10);
+        int firstTarget = this.scrollOffset / 16, rowOffset = this.scrollOffset % 16;
+        ScreenUtils.withScissor(poseStack, 5, 16, 130, 160, () -> {
+            for(int count = 0; count < this.portalTargetNameLabels.size() && firstTarget + count < group.getTotalTargetCapacity(); count++){
+                if(firstTarget + count != activeTarget)
+                    ScreenUtils.drawCenteredString(poseStack, firstTarget + count + 1 + ".", 14, 21 + count * 16 - rowOffset);
+                else{
+                    ScreenUtils.bindTexture(STAR_ICON);
+                    ScreenUtils.drawTexture(poseStack, 8, 19 + 16 * count - rowOffset, 10, 10);
+                }
             }
-        }
+        });
 
         // draw target info
         if(this.selectedPortalTarget >= 0 && this.selectedPortalTarget < group.getTotalTargetCapacity()){
@@ -254,34 +275,40 @@ public class PortalTargetScreen extends PortalGroupScreen {
     private void addPortalTargetWidgets(PortalGroup group){
         int portalCapacity = group.getTotalTargetCapacity();
 
-        for(int count = 0; count < Math.min(10, portalCapacity); count++){
+        // Clip the rows to the list area whilst they are scrolled
+        ScissorWidget list = this.addWidget(ScissorWidget.create(5, 16, 130, 160));
+
+        // One extra row for when the list is scrolled in between two rows
+        for(int count = 0; count < Math.min(VISIBLE_ROWS + 1, portalCapacity); count++){
             final int index = count;
             int y = 18 + index * 16;
-            this.portalTargetNameLabels.add(this.addWidget(new LabelWidget(20, y, 102, 12, () -> {
-                PortalTarget target = this.object.getTarget(index + this.scrollOffset);
+            this.portalTargetNameLabels.add(list.addWidget(new TargetNameLabel(20, y, 102, 12, () -> {
+                PortalTarget target = this.object.getTarget(index + this.scrollOffset / 16);
                 return (target == null ? TextComponents.empty() : TextComponents.string(target.name)).get();
             })));
             // up arrow
             ArrowButton upArrowButton = new ArrowButton(123, y + 1, true, () -> {
-                if(this.selectedPortalTarget == this.scrollOffset + index)
+                int targetIndex = this.scrollOffset / 16 + index;
+                if(this.selectedPortalTarget == targetIndex)
                     this.selectedPortalTarget -= 1;
-                else if(this.selectedPortalTarget == this.scrollOffset + index - 1)
+                else if(this.selectedPortalTarget == targetIndex - 1)
                     this.selectedPortalTarget += 1;
-                Wormhole.CHANNEL.sendToServer(new PortalMoveTargetPacket(this.object, this.scrollOffset + index, true));
+                Wormhole.CHANNEL.sendToServer(new PortalMoveTargetPacket(this.object, targetIndex, true));
             });
-            this.portalUpArrows.add(this.addWidget(upArrowButton));
+            this.portalUpArrows.add(list.addWidget(upArrowButton));
             // down arrow
             ArrowButton downArrowButton = new ArrowButton(123, y + 6, false, () -> {
-                if(this.selectedPortalTarget == this.scrollOffset + index)
+                int targetIndex = this.scrollOffset / 16 + index;
+                if(this.selectedPortalTarget == targetIndex)
                     this.selectedPortalTarget += 1;
-                else if(this.selectedPortalTarget == this.scrollOffset + index + 1)
+                else if(this.selectedPortalTarget == targetIndex + 1)
                     this.selectedPortalTarget -= 1;
-                Wormhole.CHANNEL.sendToServer(new PortalMoveTargetPacket(this.object, this.scrollOffset + index, false));
+                Wormhole.CHANNEL.sendToServer(new PortalMoveTargetPacket(this.object, targetIndex, false));
             });
-            this.portalDownArrows.add(this.addWidget(downArrowButton));
+            this.portalDownArrows.add(list.addWidget(downArrowButton));
         }
 
-        this.updateArrowButtons(group);
+        this.setScrollOffset(this.scrollOffset);
     }
 
     private void addDeviceTargetWidgets(){
@@ -304,13 +331,49 @@ public class PortalTargetScreen extends PortalGroupScreen {
     public void update(PortalGroup group){
         super.update(group);
 
-        this.updateArrowButtons(group);
+        // Clamp the scroll offset and resize the scrollbar in case the capacity changed
+        this.setScrollOffset(this.scrollOffset);
+        this.updateScrollbar();
+    }
+
+    private void updateScrollbar(){
+        int thumbHeight = this.canScroll() ? Math.max(MIN_THUMB_HEIGHT, SCROLLBAR_HEIGHT * VISIBLE_ROWS / this.object.getTotalTargetCapacity()) : 0;
+        if(thumbHeight == this.scrollbarThumbHeight)
+            return;
+
+        // The scroller height of the scrollbar widget is fixed, so replace it when the thumb height changes
+        if(this.scrollbar != null)
+            this.removeWidget(this.scrollbar);
+        this.scrollbar = null;
+        this.scrollbarThumbHeight = thumbHeight;
+        if(thumbHeight > 0){
+            this.scrollbar = this.addWidget(ScrollbarWidget.builder(SCROLLBAR_HEIGHT)
+                .position(SCROLLBAR_X, SCROLLBAR_Y)
+                .width(SCROLLBAR_WIDTH)
+                .scrollerHeight(thumbHeight)
+                .scrollValue(() -> this.scrollOffset, () -> 0, this::maxScrollOffset)
+                .onChange(value -> this.setScrollOffset((int)Math.round(value)))
+                .scrollWheelValueChange(0)
+                .scroller(SCROLLBAR_THUMB)
+                .noBackground()
+                .build());
+        }
+    }
+
+    private void updateRowPositions(){
+        int rowOffset = this.scrollOffset % 16;
+        for(int i = 0; i < this.portalTargetNameLabels.size(); i++){
+            int y = 18 + i * 16 - rowOffset;
+            this.portalTargetNameLabels.get(i).setY(y);
+            this.portalUpArrows.get(i).setY(y + 1);
+            this.portalDownArrows.get(i).setY(y + 6);
+        }
     }
 
     private void updateArrowButtons(PortalGroup group){
         int capacity = group.getTotalTargetCapacity();
         for(int i = 0; i < this.portalUpArrows.size() && i < this.portalDownArrows.size(); i++){
-            final int index = i + this.scrollOffset;
+            final int index = i + this.scrollOffset / 16;
             boolean hasTarget = group.getTarget(index) != null;
             this.portalUpArrows.get(i).active = index > 0 && hasTarget;
             this.portalDownArrows.get(i).active = index < capacity - 1 && hasTarget;
@@ -369,13 +432,31 @@ public class PortalTargetScreen extends PortalGroupScreen {
         return other;
     }
 
+    private boolean canScroll(){
+        return this.object.getTotalTargetCapacity() > VISIBLE_ROWS;
+    }
+
+    private int maxScrollOffset(){
+        return Math.max(0, this.object.getTotalTargetCapacity() - VISIBLE_ROWS) * 16;
+    }
+
+    private float thumbY(){
+        return SCROLLBAR_Y + (SCROLLBAR_HEIGHT - this.scrollbarThumbHeight) * (float)this.scrollOffset / this.maxScrollOffset();
+    }
+
+    private void setScrollOffset(int offset){
+        this.scrollOffset = Math.min(Math.max(0, offset), this.maxScrollOffset());
+        this.updateRowPositions();
+        this.updateArrowButtons(this.object);
+    }
+
     private void scroll(int amount){
-        this.scrollOffset = Math.min(Math.max(0, this.scrollOffset + amount), Math.max(0, this.object.getTotalTargetCapacity() - 10));
+        this.setScrollOffset(this.scrollOffset + amount * 16);
     }
 
     @Override
     protected boolean mouseScrolled(int mouseX, int mouseY, double scrollAmount, boolean hasBeenHandled, PortalGroup object){
-        if(!hasBeenHandled && mouseX >= 5 && mouseX <= 135 && mouseY >= 16 && mouseY <= 183){
+        if(!hasBeenHandled && mouseX >= 5 && mouseX <= SCROLLBAR_X + SCROLLBAR_WIDTH && mouseY >= 16 && mouseY <= 183){
             this.scrollRemainder -= scrollAmount;
             int amount = (int)this.scrollRemainder;
             this.scrollRemainder -= amount;
@@ -392,7 +473,7 @@ public class PortalTargetScreen extends PortalGroupScreen {
 
         if(button == 0){
             if(mouseX > 5 && mouseX < 135 && mouseY > 16 && mouseY < 176){
-                int targetIndex = (mouseY - 16) / 16 + this.scrollOffset;
+                int targetIndex = (mouseY - 16 + this.scrollOffset) / 16;
                 if(group.getTarget(targetIndex) != null){
                     AbstractButtonWidget.playClickSound();
                     this.selectedPortalTarget = targetIndex;
@@ -411,5 +492,16 @@ public class PortalTargetScreen extends PortalGroupScreen {
         }
 
         return hasBeenHandled;
+    }
+
+    private static class TargetNameLabel extends LabelWidget {
+
+        public TargetNameLabel(int x, int y, int width, int height, Supplier<Component> text){
+            super(x, y, width, height, text);
+        }
+
+        public void setY(int y){
+            this.y = y;
+        }
     }
 }
