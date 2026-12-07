@@ -29,6 +29,10 @@ public class ArrowButton extends AbstractButtonWidget {
         this.up = up;
     }
 
+    public void setY(int y){
+        this.y = y;
+    }
+
     @Override
     protected void getTooltips(Consumer<ITextComponent> tooltips){
         tooltips.accept(TextComponents.translation("wormhole.gui.arrow_button." + (this.up ? "up" : "down")).get());
