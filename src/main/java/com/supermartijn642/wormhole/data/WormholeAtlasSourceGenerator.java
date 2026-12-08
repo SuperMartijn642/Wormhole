@@ -52,6 +52,8 @@ public class WormholeAtlasSourceGenerator extends AtlasSourceGenerator {
             .texture(PortalTargetScreen.DIRECTION_ICON)
             .texture(PortalTargetScreen.STAR_ICON)
             .texture(PortalTargetScreen.SEPARATOR)
+            .texture(PortalTargetScreen.SCROLLBAR_THUMB)
+            .texture(PortalTargetScreen.SCROLLBAR_THUMB_HOVER)
             .texture(ArrowButton.BUTTONS)
             .texture(PortalTargetSelectColorButton.BUTTON_OUTLINE)
             .texture(PortalTargetSelectColorButton.RANDOM_COLOR_PORTAL)
