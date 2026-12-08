@@ -55,7 +55,7 @@ public class DummySlot extends Slot {
     };
 
     public DummySlot(int index, int x, int y){
-        super(EMPTY_CONTAINER, index, x, y);
+        super(EMPTY_CONTAINER, index, x, y, Section.FUEL);
     }
 
     @Override

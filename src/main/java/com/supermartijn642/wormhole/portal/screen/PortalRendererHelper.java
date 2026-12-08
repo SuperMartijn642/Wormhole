@@ -3,35 +3,30 @@ package com.supermartijn642.wormhole.portal.screen;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.supermartijn642.core.ClientUtils;
+import com.supermartijn642.core.render.RenderUtils;
 import com.supermartijn642.wormhole.PortalBlock;
 import com.supermartijn642.wormhole.extensions.RenderTypeExtension;
 import com.supermartijn642.wormhole.portal.PortalShape;
-import it.unimi.dsi.fastutil.ints.IntList;
-import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.ItemRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
@@ -46,17 +41,14 @@ public class PortalRendererHelper {
     private static final int ROTATE_TIME = 30000;
 
     private static final CameraRenderState DUMMY_CAMERA_RENDER_STATE = new CameraRenderState();
-    private static final Matrix4fc IDENTITY_MATRIX = new Matrix4f().identity();
-    private static final RandomSource RANDOM_SOURCE = RandomSource.create();
 
     /**
-     * Copy of {@link Sheets.translucentBlockSheet()}
+     * Copy of {@link net.minecraft.client.renderer.rendertype.RenderTypes#itemTranslucent} with the block atlas
      */
     private static final RenderType INVALID_BLOCKS_RENDER_TYPE = RenderType.create(
         "wormhole_invalid_blocks",
-        RenderSetup.builder(RenderPipelines.ITEM_TRANSLUCENT)
+        RenderSetup.builder(stage -> RenderPipelines.item(new RenderPipelines.ItemParameters(ItemRenderPipelineVariant.TRANSLUCENT, stage)))
             .withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS)
-            .setOitPipelines(RenderPipelines.OIT_ITEM)
             .useLightmap()
             .useOverlay()
             .affectsCrumbling()
@@ -107,12 +99,7 @@ public class PortalRendererHelper {
             BlockModelRenderState blockRenderState = renderState.frameBlockRenderStates.get(index);
             blockRenderState.clear();
             BlockStateModel model = ClientUtils.getMinecraft().getModelManager().getBlockStateModelSet().get(state);
-            List<BlockStateModelPart> parts = blockRenderState.setupModel(IDENTITY_MATRIX, model.hasMaterialFlag(level, pos, state, BakedQuad.FLAG_TRANSLUCENT));
-            RANDOM_SOURCE.setSeed(state.getSeed(pos));
-            model.collectParts(level, pos, state, RANDOM_SOURCE, parts);
-            IntList tintLayers = blockRenderState.tintLayers();
-            for(BlockTintSource tintSource : ClientUtils.getMinecraft().getBlockColors().getTintSources(state))
-                tintLayers.add(tintSource.colorInWorld(state, level, pos));
+            RenderUtils.setupBlockModel(blockRenderState, model, level, pos, state, state.getSeed(pos));
 
             // Block entity
             if(renderState.frameEntityRenderStates.size() == index)
@@ -151,12 +138,7 @@ public class PortalRendererHelper {
             BlockModelRenderState blockRenderState = renderState.areaBlockRenderStates.get(index);
             blockRenderState.clear();
             BlockStateModel model = ClientUtils.getMinecraft().getModelManager().getBlockStateModelSet().get(state);
-            List<BlockStateModelPart> parts = blockRenderState.setupModel(IDENTITY_MATRIX, model.hasMaterialFlag(level, pos, state, BakedQuad.FLAG_TRANSLUCENT));
-            RANDOM_SOURCE.setSeed(state.getSeed(pos));
-            model.collectParts(level, pos, state, RANDOM_SOURCE, parts);
-            IntList tintLayers = blockRenderState.tintLayers();
-            for(BlockTintSource tintSource : ClientUtils.getMinecraft().getBlockColors().getTintSources(state))
-                tintLayers.add(tintSource.colorInWorld(state, level, pos));
+            RenderUtils.setupBlockModel(blockRenderState, model, level, pos, state, state.getSeed(pos));
             if(!(state.getBlock() instanceof PortalBlock))
                 blockRenderState.renderType = INVALID_BLOCKS_RENDER_TYPE;
 
