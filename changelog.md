@@ -1,3 +1,5 @@
+## Update to Minecraft 26.4
+
 ### Wormhole (Portals) 1.1.18
 - Fixed portals using energy on mounts with a player riding them without teleporting them
 - Fixed crash when coal generators run out of fuel after teleporting

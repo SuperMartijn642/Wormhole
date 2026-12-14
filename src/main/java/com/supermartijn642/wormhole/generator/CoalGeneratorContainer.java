@@ -22,6 +22,11 @@ public class CoalGeneratorContainer extends BlockEntityBaseContainer<CoalGenerat
     protected void addSlots(Player player, CoalGeneratorBlockEntity entity){
         this.addSlot(new SlotItemHandler(entity, 0, 79, 52) {
             @Override
+            public Section getSection(){
+                return Section.FUEL;
+            }
+
+            @Override
             public boolean mayPickup(Player player){
                 return true;
             }
