@@ -27,7 +27,7 @@ public class CoalGeneratorBlockEntity extends GeneratorBlockEntity {
 
         @Override
         protected boolean canExtract(ItemVariant itemVariant){
-            return false;
+            return !CoalGeneratorBlockEntity.this.isItemValid(itemVariant.getItem());
         }
 
         @Override
