@@ -40,6 +40,36 @@ public class WormholeRecipeGenerator extends RecipeGenerator {
             .input('E', Items.REDSTONE_BLOCK)
             .unlockedBy(Items.ENDER_PEARL);
 
+        // Dimensional core
+        this.shaped(Wormhole.dimensional_core)
+            .pattern("ABA")
+            .pattern("BCB")
+            .pattern("ABA")
+            .input('A', ConventionalItemTags.IRON_INGOTS)
+            .input('B', Items.OBSIDIAN)
+            .input('C', Items.ENDER_EYE)
+            .unlockedBy(Items.ENDER_EYE);
+
+        // Redstone port
+        this.shaped(Wormhole.redstone_port)
+            .pattern(" C ")
+            .pattern("BAB")
+            .pattern(" B ")
+            .input('A', Wormhole.portal_frame)
+            .input('B', ConventionalItemTags.REDSTONE_DUSTS)
+            .input('C', Items.COMPARATOR)
+            .unlockedBy(Wormhole.portal_frame);
+
+        // Portal display
+        this.shaped(Wormhole.portal_display, 4)
+            .pattern("BBB")
+            .pattern("CAC")
+            .pattern("BBB")
+            .input('A', Wormhole.portal_frame)
+            .input('B', ConventionalItemTags.GLASS_PANES)
+            .input('C', Items.GLOWSTONE_DUST)
+            .unlockedBy(Wormhole.portal_frame);
+
         // Basic energy cell
         this.shaped(Wormhole.basic_energy_cell)
             .pattern("ABA")
@@ -94,6 +124,18 @@ public class WormholeRecipeGenerator extends RecipeGenerator {
             .input('C', Items.FURNACE)
             .input('D', ConventionalItemTags.REDSTONE_DUSTS)
             .unlockedBy(ConventionalItemTags.IRON_INGOTS);
+
+        // Ender generator
+        this.shaped(Wormhole.ender_generator)
+            .customSerializer(NBTRecipe.SERIALIZER)
+            .pattern("ABA")
+            .pattern("BCB")
+            .pattern("DDD")
+            .input('A', ConventionalItemTags.IRON_INGOTS)
+            .input('B', Items.ENDER_PEARL)
+            .input('C', Wormhole.coal_generator)
+            .input('D', Items.OBSIDIAN)
+            .unlockedBy(Wormhole.coal_generator);
 
         // Target definition device
         this.shaped(Wormhole.target_device)
