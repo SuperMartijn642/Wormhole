@@ -10,10 +10,12 @@ public class WormholeAPIProviders {
 
     public static void registerAPIProviders(){
         ItemStorage.SIDED.registerForBlockEntity((entity, side) -> entity.getItemCapability(), Wormhole.coal_generator_tile);
+        ItemStorage.SIDED.registerForBlockEntity((entity, side) -> entity.getItemCapability(), Wormhole.ender_generator_tile);
         EnergyStorage.SIDED.registerForBlockEntity((entity, direction) -> entity.energyHandler, Wormhole.stabilizer_tile);
         EnergyStorage.SIDED.registerForBlockEntity((entity, direction) -> entity.energyHandler, Wormhole.basic_energy_cell_tile);
         EnergyStorage.SIDED.registerForBlockEntity((entity, direction) -> entity.energyHandler, Wormhole.advanced_energy_cell_tile);
         EnergyStorage.SIDED.registerForBlockEntity((entity, direction) -> entity.energyHandler, Wormhole.creative_energy_cell_tile);
         EnergyStorage.SIDED.registerForBlockEntity((entity, direction) -> entity, Wormhole.coal_generator_tile);
+        EnergyStorage.SIDED.registerForBlockEntity((entity, direction) -> entity, Wormhole.ender_generator_tile);
     }
 }

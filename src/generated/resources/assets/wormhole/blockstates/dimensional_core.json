@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "on=false": {
+      "model": "wormhole:block/dimensional_core_off"
+    },
+    "on=true": {
+      "model": "wormhole:block/dimensional_core_on"
+    }
+  }
+}
