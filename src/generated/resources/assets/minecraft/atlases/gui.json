@@ -2,179 +2,483 @@
   "sources": [
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_magenta"
+      "resource": "wormhole:gui/parts/tab_selected"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_red"
+      "resource": "wormhole:gui/parts/swatch_13_hovered"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_brown"
+      "resource": "wormhole:gui/parts/lens_off"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_cyan"
+      "resource": "wormhole:gui/parts/row_hovered"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/portal_overview_screen"
+      "resource": "wormhole:gui/parts/bar_7_ender"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/background_with_device"
+      "resource": "wormhole:gui/parts/choice_middle_hovered"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_gray"
+      "resource": "wormhole:gui/parts/vein_near_bottom_on"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/device_select_highlight"
+      "resource": "wormhole:gui/parts/swatch_14_random"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/separator"
+      "resource": "wormhole:gui/parts/icon_link"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_black"
+      "resource": "wormhole:gui/parts/window"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_orange"
+      "resource": "wormhole:gui/parts/slot_v_on"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/arrow_buttons"
+      "resource": "wormhole:gui/parts/swatch_26"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/device_hover_highlight"
+      "resource": "wormhole:gui/parts/bar_11_empty"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/warning_icon"
+      "resource": "wormhole:gui/parts/slot_h_on"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/random_color_portal"
+      "resource": "wormhole:gui/parts/choice_left"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_pink"
+      "resource": "wormhole:gui/parts/slot_h_off"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/star_icon"
+      "resource": "wormhole:gui/parts/choice_box_on_hovered"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/dimension_icon"
+      "resource": "wormhole:gui/parts/icon_check"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/teleport_icon"
+      "resource": "wormhole:gui/parts/tab"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/large_color_buttons"
+      "resource": "wormhole:gui/parts/button_steel"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/red_buttons"
+      "resource": "wormhole:gui/parts/plate"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/energy_bars"
+      "resource": "wormhole:gui/parts/icon_pin"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/small_color_buttons"
+      "resource": "wormhole:gui/parts/swatch_13"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/device_background"
+      "resource": "wormhole:gui/parts/choice_middle"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/cross_icon"
+      "resource": "wormhole:gui/parts/swatch_11"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/hover_highlight"
+      "resource": "wormhole:gui/parts/clamp_top"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_blue"
+      "resource": "wormhole:gui/parts/swatch_11_random"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_white"
+      "resource": "wormhole:gui/parts/swatch_13_random"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/direction_icon"
+      "resource": "wormhole:gui/parts/swatch_14_selected"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_light_blue"
+      "resource": "wormhole:gui/parts/swatch_14"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_yellow"
+      "resource": "wormhole:gui/parts/scroll_thumb_hovered"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/scrollbar_thumb"
+      "resource": "wormhole:gui/parts/dimension_nether"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/scrollbar_thumb_hover"
+      "resource": "wormhole:gui/parts/lamp_blue"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/checkmark_icon"
+      "resource": "wormhole:gui/parts/dropdown_hovered"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/progress_flame"
+      "resource": "wormhole:gui/parts/swatch_26_random"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_purple"
+      "resource": "wormhole:gui/parts/icon_find"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/background"
+      "resource": "wormhole:gui/parts/dropdown"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_green"
+      "resource": "wormhole:gui/parts/choice_right_selected"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/location_icon"
+      "resource": "wormhole:gui/parts/swatch_26_mark"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/select_highlight"
+      "resource": "wormhole:gui/parts/row"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_light_gray"
+      "resource": "wormhole:gui/parts/icon_go"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:portal/portal_lime"
+      "resource": "wormhole:gui/parts/icon_pen"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/select_target_screen/lightning_icon"
+      "resource": "wormhole:gui/parts/dropdown_open"
     },
     {
       "type": "minecraft:single",
-      "resource": "wormhole:gui/green_buttons"
+      "resource": "wormhole:gui/parts/bar_7_filled"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/field_error"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/scroll_track"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/dimension_modded"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/icon_undo"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/button_steel_disabled"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/inset"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/choice_left_selected"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/vein_near_left_on"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/lamp_green"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/dimension_end"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/swatch_11_hovered"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/vein_near_right_on"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/bar_7_fuel_empty"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/switch_on"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/tab_hovered"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/choice_box_off"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/vein_v_off"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/drop_marker"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/switch_off_hovered"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/slot"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/button_blue"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/icon_plus"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/icon_bolt"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/choice_right"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/icon_bin"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/swatch_26_selected"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/icon_warning"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/button_blue_disabled"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/choice_right_hovered"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/field_disabled"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/dimension_overworld"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/bar_7_empty"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/icon_down"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/vein_h_on"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/lamp_red"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/button_blue_hovered"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/popup"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/swatch_14_hovered"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/button_red_disabled"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/vein_near_right_off"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/vein_near_top_on"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/button_steel_hovered"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/choice_left_hovered"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/choice_box_off_hovered"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/bar_9_empty"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/vein_near_bottom_off"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/row_selected"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/icon_ring"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/choice_box_on"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/swatch_13_selected"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/switch_off"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/vein_near_left_off"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/row_dragged"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/vein_near_top_off"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/icon_redstone"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/button_red"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/row_empty"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/field_focused"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/lamp_off"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/title"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/bar_9_filled"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/scroll_thumb"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/switch_on_hovered"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/icon_grip"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/button_red_hovered"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/swatch_26_hovered"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/choice_middle_selected"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/vein_h_off"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/bar_7_coal"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/slot_v_off"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/row_removed"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/swatch_11_selected"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/field"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/lens_on"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/bar_11_filled"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "wormhole:gui/parts/vein_v_on"
     }
   ]
 }
