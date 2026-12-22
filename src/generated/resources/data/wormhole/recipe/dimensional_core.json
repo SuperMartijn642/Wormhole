@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "key": {
+    "A": "#c:ingots/iron",
+    "B": "#c:obsidians",
+    "C": "minecraft:ender_eye"
+  },
+  "result": {
+    "id": "wormhole:dimensional_core"
+  }
+}

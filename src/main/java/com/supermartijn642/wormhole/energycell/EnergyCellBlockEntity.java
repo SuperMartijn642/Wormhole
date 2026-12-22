@@ -87,9 +87,9 @@ public class EnergyCellBlockEntity extends PortalGroupBlockEntity implements IEn
     @Override
     public void update(){
         super.update();
-        // Update block state
+        // Update block state, only on the server as clients don't get the energy while the cell is part of a portal
         this.ticks++;
-        if(this.ticks >= 40){
+        if(!this.level.isClientSide() && this.ticks >= 40){
             int maxEnergy = this.getMaxEnergyStored(true);
             int fillLevel = maxEnergy > 0 ? (int)Math.ceil((double)this.getEnergyStored(true) / maxEnergy * 15) : 0;
             if(this.getBlockState().getValue(EnergyCellBlock.ENERGY_LEVEL) != fillLevel){
@@ -104,10 +104,10 @@ public class EnergyCellBlockEntity extends PortalGroupBlockEntity implements IEn
         if(!fromGroup && this.hasGroup())
             return this.getGroup().receiveEnergy(maxReceive, simulate);
 
-        int absorb = Math.min(this.getMaxEnergyStored(true) - this.energy, maxReceive);
+        int absorb = Math.max(0, Math.min(this.getMaxEnergyStored(true) - this.energy, maxReceive));
         if(!simulate && absorb > 0){
             this.energy += absorb;
-            this.dataChanged();
+            this.energyChanged();
         }
         return absorb;
     }
@@ -119,7 +119,7 @@ public class EnergyCellBlockEntity extends PortalGroupBlockEntity implements IEn
         int drain = Math.min(this.energy, maxExtract);
         if(!simulate && drain > 0){
             this.energy -= drain;
-            this.dataChanged();
+            this.energyChanged();
         }
         return drain;
     }
