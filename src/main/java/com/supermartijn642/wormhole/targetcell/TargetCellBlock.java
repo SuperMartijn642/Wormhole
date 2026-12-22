@@ -1,12 +1,15 @@
 package com.supermartijn642.wormhole.targetcell;
 
-import com.supermartijn642.core.TextComponents;
 import com.supermartijn642.core.block.BaseBlock;
+import com.supermartijn642.wormhole.ItemTooltips;
+import com.supermartijn642.wormhole.portal.ITargetCellEntity;
+import com.supermartijn642.wormhole.portal.PortalGroup;
 import com.supermartijn642.wormhole.portal.PortalGroupBlock;
-import net.minecraft.ChatFormatting;
-import net.minecraft.nbt.CompoundTag;
+import com.supermartijn642.wormhole.portal.TargetList;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -40,15 +43,22 @@ public class TargetCellBlock extends PortalGroupBlock {
 
     @Override
     public void appendItemInformation(ItemStack stack, Consumer<Component> info, boolean advanced){
-        info.accept(TextComponents.translation("wormhole.target_cell.info").color(ChatFormatting.AQUA).get());
+        ItemTooltips.description(info, "wormhole.target_cell.info");
 
-        CompoundTag tag = stack.get(BaseBlock.TILE_DATA);
-
-        int targets = tag == null || tag.isEmpty() ? 0 : tag.getIntOr("targetCount", 0);
         int targetCapacity = this.type.getCapacity();
+        ItemTooltips.targets(info, TargetList.getTargetCount(stack.get(BaseBlock.TILE_DATA), targetCapacity), targetCapacity);
 
-        if(targetCapacity > 0)
-            info.accept(TextComponents.translation("wormhole.portal_stabilizer.info.targets", targets, targetCapacity).color(ChatFormatting.YELLOW).get());
+        ItemTooltips.usage(info, ItemTooltips.line("wormhole.tooltip.place_in_frame"));
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state){
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos){
+        return level.getBlockEntity(pos) instanceof ITargetCellEntity entity ? PortalGroup.getSignalStrength(entity.getNonNullTargetCount(), entity.getTargetCapacity()) : 0;
     }
 
     @Override

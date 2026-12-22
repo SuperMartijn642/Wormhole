@@ -1,0 +1,6 @@
+{
+  "model": {
+    "model": "wormhole:block/redstone_port_off",
+    "type": "minecraft:model"
+  }
+}
