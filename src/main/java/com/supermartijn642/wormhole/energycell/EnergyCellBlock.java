@@ -1,13 +1,16 @@
 package com.supermartijn642.wormhole.energycell;
 
-import com.supermartijn642.core.EnergyFormat;
-import com.supermartijn642.core.TextComponents;
+import com.supermartijn642.wormhole.ItemTooltips;
+import com.supermartijn642.wormhole.portal.IEnergyCellEntity;
+import com.supermartijn642.wormhole.portal.PortalGroup;
 import com.supermartijn642.wormhole.portal.PortalGroupBlock;
-import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -33,16 +36,25 @@ public class EnergyCellBlock extends PortalGroupBlock {
 
     @Override
     protected void appendItemInformation(ItemStack stack, @Nullable BlockGetter level, Consumer<Component> info, boolean advanced){
-        info.accept(TextComponents.translation("wormhole.energy_cell.info").color(ChatFormatting.AQUA).get());
+        if(this.type == EnergyCellType.CREATIVE)
+            ItemTooltips.description(info, "wormhole.creative_energy_cell.info");
+        else{
+            ItemTooltips.description(info, "wormhole.energy_cell.info");
+            CompoundTag tag = stack.hasTag() && stack.getTag().contains("tileData", Tag.TAG_COMPOUND) ? stack.getTag().getCompound("tileData") : null;
+            int energy = tag == null || tag.isEmpty() ? 0 : tag.getInt("energy");
+            ItemTooltips.energy(info, energy, this.type.getCapacity());
+        }
+        ItemTooltips.usage(info, ItemTooltips.line("wormhole.tooltip.place_in_frame"));
+    }
 
-        CompoundTag tag = stack.getOrCreateTag().contains("tileData") ? stack.getOrCreateTag().getCompound("tileData") : null;
+    @Override
+    public boolean hasAnalogOutputSignal(BlockState state){
+        return true;
+    }
 
-        int energy = this.type == EnergyCellType.CREATIVE ? this.type.getCapacity() :
-            tag == null || tag.isEmpty() || !tag.contains("energy") ? 0 : tag.getInt("energy");
-        int capacity = this.type.getCapacity();
-
-        if(capacity > 0)
-            info.accept(TextComponents.string(EnergyFormat.formatCapacityWithUnit(energy, capacity)).color(ChatFormatting.YELLOW).get());
+    @Override
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos){
+        return level.getBlockEntity(pos) instanceof IEnergyCellEntity entity ? PortalGroup.getSignalStrength(entity.getEnergyStored(false), entity.getMaxEnergyStored(false)) : 0;
     }
 
     @Override
