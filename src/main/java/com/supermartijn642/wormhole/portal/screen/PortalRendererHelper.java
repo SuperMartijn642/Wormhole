@@ -43,8 +43,6 @@ import java.util.List;
  */
 public class PortalRendererHelper {
 
-    private static final int ROTATE_TIME = 30000;
-
     private static final CameraRenderState DUMMY_CAMERA_RENDER_STATE = new CameraRenderState();
     private static final Matrix4fc IDENTITY_MATRIX = new Matrix4f().identity();
     private static final RandomSource RANDOM_SOURCE = RandomSource.create();
@@ -182,7 +180,11 @@ public class PortalRendererHelper {
         renderState.areaCount = index + 1;
     }
 
-    public static void submitPortal(PoseStack poseStack, SubmitNodeCollector output, RenderState renderState, float width, float height){
+    /**
+     * @param pitch rotation around the horizontal axis in radians
+     * @param yaw   rotation around the vertical axis in radians
+     */
+    public static void submitPortal(PoseStack poseStack, SubmitNodeCollector output, RenderState renderState, float width, float height, float pitch, float yaw){
         float scale = Math.min(width, height) / (renderState.span + 1);
         Vector3f center = renderState.center;
 
@@ -191,8 +193,8 @@ public class PortalRendererHelper {
         poseStack.pushPose();
         poseStack.translate(width / 2, height / 2, 0);
         poseStack.scale(scale, -scale, -scale);
-        poseStack.mulPose(new Quaternionf().setAngleAxis(Math.PI / 4, 1, 0, 0));
-        poseStack.mulPose(new Quaternionf().setAngleAxis((double)(System.currentTimeMillis() % ROTATE_TIME) / ROTATE_TIME * 2 * Math.PI, 0, 1, 0));
+        poseStack.mulPose(new Quaternionf().setAngleAxis(pitch, 1, 0, 0));
+        poseStack.mulPose(new Quaternionf().setAngleAxis(yaw, 0, 1, 0));
         poseStack.translate(-center.x(), -center.y(), -center.z());
 
         // Frame
