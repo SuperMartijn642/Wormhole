@@ -1,10 +1,10 @@
 package com.supermartijn642.wormhole;
 
-import com.supermartijn642.core.EnergyFormat;
-import com.supermartijn642.core.TextComponents;
 import com.supermartijn642.core.block.BaseBlock;
+import com.supermartijn642.wormhole.portal.IEnergyCellEntity;
+import com.supermartijn642.wormhole.portal.PortalGroup;
 import com.supermartijn642.wormhole.portal.PortalGroupBlock;
-import net.minecraft.ChatFormatting;
+import com.supermartijn642.wormhole.portal.TargetList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -37,9 +37,22 @@ public class StabilizerBlock extends PortalGroupBlock {
     @Override
     protected InteractionFeedback interact(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, Direction hitSide, Vec3 hitLocation){
         BlockEntity entity = level.getBlockEntity(pos);
-        if(entity instanceof StabilizerBlockEntity)
-            return ((StabilizerBlockEntity)entity).activate(player) ? InteractionFeedback.SUCCESS : InteractionFeedback.PASS;
-        return InteractionFeedback.PASS;
+        if(entity instanceof StabilizerBlockEntity && !((StabilizerBlockEntity)entity).hasGroup()){
+            if(!level.isClientSide)
+                ((StabilizerBlockEntity)entity).formPortal(player);
+            return InteractionFeedback.SUCCESS;
+        }
+        return super.interact(state, level, pos, player, hand, hitSide, hitLocation);
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state){
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos){
+        return level.getBlockEntity(pos) instanceof IEnergyCellEntity entity ? PortalGroup.getSignalStrength(entity.getEnergyStored(false), entity.getMaxEnergyStored(false)) : 0;
     }
 
     @Override
@@ -49,20 +62,14 @@ public class StabilizerBlock extends PortalGroupBlock {
 
     @Override
     public void appendItemInformation(ItemStack stack, Consumer<Component> info, boolean advanced){
-        info.accept(TextComponents.translation("wormhole.portal_stabilizer.info").color(ChatFormatting.AQUA).get());
+        ItemTooltips.description(info, "wormhole.portal_stabilizer.info");
 
         CompoundTag tag = stack.get(BaseBlock.TILE_DATA);
-
-        int targets = tag == null || tag.isEmpty() ? 0 : tag.getIntOr("targetCount", 0);
-        int targetCapacity = WormholeConfig.stabilizerTargetCapacity.get();
-
-        if(targetCapacity > 0)
-            info.accept(TextComponents.translation("wormhole.portal_stabilizer.info.targets", targets, targetCapacity).color(ChatFormatting.YELLOW).get());
-
         int energy = tag == null || tag.isEmpty() ? 0 : tag.getIntOr("energy", 0);
-        int energyCapacity = WormholeConfig.stabilizerEnergyCapacity.get();
+        ItemTooltips.energy(info, energy, WormholeConfig.stabilizerEnergyCapacity.get());
+        int targetCapacity = WormholeConfig.stabilizerTargetCapacity.get();
+        ItemTooltips.targets(info, TargetList.getTargetCount(tag, targetCapacity), targetCapacity);
 
-        if(energyCapacity > 0)
-            info.accept(TextComponents.translation(EnergyFormat.formatCapacityWithUnit(energy, energyCapacity)).color(ChatFormatting.YELLOW).get());
+        ItemTooltips.usage(info, ItemTooltips.line("wormhole.portal_stabilizer.usage.form"), ItemTooltips.line("wormhole.portal_stabilizer.usage.dye"));
     }
 }
