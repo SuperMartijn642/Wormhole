@@ -24,8 +24,8 @@ public class WormholeRecipeGenerator extends RecipeGenerator {
             .pattern("BCB")
             .pattern("ABA")
             .input('A', Tags.Items.INGOTS_IRON)
-            .input('B', Tags.Items.COBBLESTONES)
-            .input('C', Tags.Items.OBSIDIANS)
+            .input('B', Tags.BlockItems.COBBLESTONES.item())
+            .input('C', Tags.BlockItems.OBSIDIANS.item())
             .unlockedBy(Tags.Items.INGOTS_IRON);
 
         // Portal stabilizer
@@ -34,10 +34,10 @@ public class WormholeRecipeGenerator extends RecipeGenerator {
             .pattern("CDC")
             .pattern("AEA")
             .input('A', Tags.Items.INGOTS_IRON)
-            .input('B', Tags.Items.STORAGE_BLOCKS_LAPIS)
+            .input('B', Tags.BlockItems.STORAGE_BLOCKS_LAPIS.item())
             .input('C', Tags.Items.DUSTS_GLOWSTONE)
             .input('D', Tags.Items.ENDER_PEARLS)
-            .input('E', Tags.Items.STORAGE_BLOCKS_REDSTONE)
+            .input('E', Tags.BlockItems.STORAGE_BLOCKS_REDSTONE.item())
             .unlockedBy(Tags.Items.ENDER_PEARLS);
 
         // Basic energy cell
@@ -47,7 +47,7 @@ public class WormholeRecipeGenerator extends RecipeGenerator {
             .pattern("ABA")
             .input('A', Tags.Items.INGOTS_IRON)
             .input('B', Tags.Items.DUSTS_REDSTONE)
-            .input('C', Tags.Items.STORAGE_BLOCKS_REDSTONE)
+            .input('C', Tags.BlockItems.STORAGE_BLOCKS_REDSTONE.item())
             .unlockedBy(Tags.Items.INGOTS_IRON);
 
         // Advanced energy cell
