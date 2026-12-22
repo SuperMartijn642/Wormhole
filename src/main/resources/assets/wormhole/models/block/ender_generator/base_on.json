@@ -1,0 +1,7 @@
+{
+ "parent": "wormhole:block/ender_generator/base",
+ "textures": {
+  "base": "wormhole:generators/ender_generator_on",
+  "particle": "wormhole:generators/ender_generator_on"
+ }
+}
