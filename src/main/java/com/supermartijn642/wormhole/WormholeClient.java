@@ -8,28 +8,40 @@ import com.supermartijn642.core.gui.WidgetScreen;
 import com.supermartijn642.core.registry.ClientRegistrationHandler;
 import com.supermartijn642.core.render.RenderUtils;
 import com.supermartijn642.core.util.Pair;
-import com.supermartijn642.wormhole.generator.CoalGeneratorScreen;
+import com.supermartijn642.wormhole.generator.EnderGeneratorRenderer;
 import com.supermartijn642.wormhole.generator.GeneratorBlockEntity;
-import com.supermartijn642.wormhole.portal.screen.PortalOverviewScreen;
-import com.supermartijn642.wormhole.portal.screen.PortalTargetColorScreen;
-import com.supermartijn642.wormhole.portal.screen.PortalTargetScreen;
+import com.supermartijn642.wormhole.generator.GeneratorScreen;
+import com.supermartijn642.wormhole.particle.TravelRingParticle;
+import com.supermartijn642.wormhole.portal.screen.PortalScreen;
+import com.supermartijn642.wormhole.portaldisplay.PortalDisplayRenderer;
+import com.supermartijn642.wormhole.portaldisplay.PortalDisplayScreen;
+import com.supermartijn642.wormhole.redstoneport.RedstonePortScreen;
 import com.supermartijn642.wormhole.targetdevice.TargetDeviceScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.state.level.BlockOutlineRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
+import java.util.function.Consumer;
 
 /**
  * Created 7/23/2020 by SuperMartijn642
@@ -39,41 +51,59 @@ public class WormholeClient {
     private static final ContextKey<GeneratorHighlightState> GENERATOR_HIGHLIGHT_DATA = new ContextKey<>(Identifier.fromNamespaceAndPath("wormhole", "generator_highlights"));
     private static final PoseStack POSE_STACK = new PoseStack();
 
-    public static void register(){
+    public static void register(IEventBus eventBus){
         NeoForge.EVENT_BUS.addListener(WormholeClient::onBlockHighlightExtract);
+        // Show how much energy items generate in the screens of the generators
+        NeoForge.EVENT_BUS.addListener((Consumer<ItemTooltipEvent>)e -> GeneratorScreen.addItemTooltip(e.getItemStack(), e.getToolTip()::add));
+        // Register the ring for the travel effect
+        eventBus.addListener((Consumer<RegisterParticleProvidersEvent>)e -> e.registerSpriteSet(Wormhole.travel_ring_particle, TravelRingParticle.Provider::new));
 
-        // Register container screen for the coal generator
+        // Register container screens for the generators
         ClientRegistrationHandler handler = ClientRegistrationHandler.get("wormhole");
-        handler.registerContainerScreen(() -> Wormhole.coal_generator_container, container -> WidgetContainerScreen.of(new CoalGeneratorScreen(), container, true));
+        handler.registerContainerScreen(() -> Wormhole.coal_generator_container, container -> WidgetContainerScreen.of(new GeneratorScreen(), container, false));
+        handler.registerContainerScreen(() -> Wormhole.ender_generator_container, container -> WidgetContainerScreen.of(new GeneratorScreen(), container, false));
+        // Register renderer for the rings and pearl of ender generators
+        EnderGeneratorRenderer.registerModels(handler);
+        handler.registerCustomBlockEntityRenderer(() -> Wormhole.ender_generator_tile, new EnderGeneratorRenderer());
+        // Register renderer for the content of portal displays
+        handler.registerCustomBlockEntityRenderer(() -> Wormhole.portal_display_tile, new PortalDisplayRenderer());
     }
 
     public static void openTargetDeviceScreen(InteractionHand hand, BlockPos pos, float yaw){
         ClientUtils.displayScreen(WidgetScreen.of(new TargetDeviceScreen(hand, pos, yaw)));
     }
 
-    public static void openPortalTargetScreen(BlockPos pos){
-        ClientUtils.displayScreen(WidgetScreen.of(new PortalTargetScreen(pos)));
+    public static void openPortalScreen(BlockPos pos){
+        ClientUtils.displayScreen(WidgetScreen.of(new PortalScreen(pos)));
     }
 
-    public static void openPortalTargetScreen(BlockPos pos, int scrollOffset, int selectedPortalTarget, int selectedDeviceTarget){
-        ClientUtils.displayScreen(WidgetScreen.of(new PortalTargetScreen(pos, scrollOffset, selectedPortalTarget, selectedDeviceTarget)));
+    public static void openRedstonePortScreen(BlockPos pos){
+        ClientUtils.displayScreen(WidgetScreen.of(new RedstonePortScreen(pos)));
     }
 
-    public static void openPortalTargetColorScreen(BlockPos pos, int targetIndex, Runnable returnScreen){
-        ClientUtils.displayScreen(WidgetScreen.of(new PortalTargetColorScreen(pos, targetIndex, returnScreen)));
+    public static void openPortalDisplayScreen(BlockPos pos){
+        ClientUtils.displayScreen(WidgetScreen.of(new PortalDisplayScreen(pos)));
     }
 
-    public static void openPortalOverviewScreen(BlockPos pos){
-        ClientUtils.displayScreen(WidgetScreen.of(new PortalOverviewScreen(pos)));
+    /**
+     * @return whether the server has the given dimension
+     */
+    public static boolean doesDimensionExist(ResourceKey<Level> dimension){
+        ClientPacketListener connection = ClientUtils.getMinecraft().getConnection();
+        return connection == null || connection.levels().contains(dimension);
     }
 
     private static void onBlockHighlightExtract(ExtractBlockOutlineRenderStateEvent event){
         ClientLevel level = event.getLevel();
-        BlockEntity entity = level.getBlockEntity(event.getHitResult().getBlockPos());
+        BlockPos generatorPos = event.getHitResult().getBlockPos();
+        BlockEntity entity = level.getBlockEntity(generatorPos);
         if(!(entity instanceof GeneratorBlockEntity))
             return;
 
         GeneratorHighlightState state = new GeneratorHighlightState();
+        state.pos = generatorPos;
+        // Slightly bigger, so the sides don't overlap with those of blocks
+        state.area = BlockShape.create(new AABB(generatorPos).inflate(((GeneratorBlockEntity)entity).getEnergyRange() + 0.05));
         for(BlockPos pos : ((GeneratorBlockEntity)entity).getChargingPortalBlocks()){
             VoxelShape shape = level.getBlockState(pos).getBlockSupportShape(level, pos);
             if(!shape.isEmpty())
@@ -91,7 +121,7 @@ public class WormholeClient {
     private static boolean onBlockHighlightDraw(BlockOutlineRenderState outlineRenderState, MultiBufferSource.BufferSource bufferSource, PoseStack poseStack, boolean translucentPass, LevelRenderState levelRenderState){
         GeneratorHighlightState state = levelRenderState.getRenderData(GENERATOR_HIGHLIGHT_DATA);
         if(state == null)
-            return true;
+            return false;
 
         POSE_STACK.pushPose();
         Vec3 playerPos = levelRenderState.cameraRenderState.pos;
@@ -112,11 +142,26 @@ public class WormholeClient {
             POSE_STACK.popPose();
         }
 
+        // This gets called before and after the translucent terrain, drawing the see-through area twice would make it too bright
+        if(!translucentPass){
+            // Give each generator its own color, so areas next to each other can be told apart
+            Random random = new Random(state.pos.hashCode());
+            float red = random.nextFloat();
+            float green = random.nextFloat();
+            float blue = random.nextFloat();
+            float alpha = 0.3f;
+            RenderUtils.renderShape(POSE_STACK, state.area, red, green, blue, alpha, true);
+            RenderUtils.renderShapeSides(POSE_STACK, state.area, red, green, blue, alpha, true);
+        }
+
         POSE_STACK.popPose();
-        return true;
+        // Still draw the outline of the generator itself
+        return false;
     }
 
     private static class GeneratorHighlightState {
+        BlockPos pos;
+        BlockShape area;
         List<Pair<BlockPos,BlockShape>> portalBlockShapes = new ArrayList<>();
         List<Pair<BlockPos,BlockShape>> energyBlockShapes = new ArrayList<>();
     }
