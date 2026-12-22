@@ -2,10 +2,15 @@ classTweaker v1 official
 
 # BlockModelRenderState
 accessible field net/minecraft/client/renderer/block/BlockModelRenderState renderType Lnet/minecraft/client/renderer/rendertype/RenderType;
-# Entity
-accessible field net/minecraft/world/entity/Entity portalCooldown I
 # FeatureRenderDispatcher
 accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher bufferSource Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;
 mutable field net/minecraft/client/renderer/feature/FeatureRenderDispatcher bufferSource Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;
+# ServerGamePacketListenerImpl
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl vehicleFirstGoodX D
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl vehicleFirstGoodY D
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl vehicleFirstGoodZ D
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl vehicleLastGoodX D
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl vehicleLastGoodY D
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl vehicleLastGoodZ D
 # ShapedRecipe
 accessible field net/minecraft/world/item/crafting/ShapedRecipe pattern Lnet/minecraft/world/item/crafting/ShapedRecipePattern;
