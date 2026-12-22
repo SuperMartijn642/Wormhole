@@ -1,0 +1,28 @@
+{
+  "parent": "wormhole:dimensional_core",
+  "display": {
+    "icon": {
+      "item": "wormhole:advanced_target_device"
+    },
+    "title": {
+      "translate": "wormhole.advancement.other_dimension.title"
+    },
+    "description": {
+      "translate": "wormhole.advancement.other_dimension.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

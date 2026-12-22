@@ -40,6 +40,36 @@ public class WormholeRecipeGenerator extends RecipeGenerator {
             .input('E', Tags.Items.STORAGE_BLOCKS_REDSTONE)
             .unlockedBy(Tags.Items.ENDER_PEARLS);
 
+        // Dimensional core
+        this.shaped(Wormhole.dimensional_core)
+            .pattern("ABA")
+            .pattern("BCB")
+            .pattern("ABA")
+            .input('A', Tags.Items.INGOTS_IRON)
+            .input('B', Tags.Items.OBSIDIAN)
+            .input('C', Items.ENDER_EYE)
+            .unlockedBy(Items.ENDER_EYE);
+
+        // Redstone port
+        this.shaped(Wormhole.redstone_port)
+            .pattern(" C ")
+            .pattern("BAB")
+            .pattern(" B ")
+            .input('A', Wormhole.portal_frame)
+            .input('B', Tags.Items.DUSTS_REDSTONE)
+            .input('C', Items.COMPARATOR)
+            .unlockedBy(Wormhole.portal_frame);
+
+        // Portal display
+        this.shaped(Wormhole.portal_display, 4)
+            .pattern("BBB")
+            .pattern("CAC")
+            .pattern("BBB")
+            .input('A', Wormhole.portal_frame)
+            .input('B', Tags.Items.GLASS_PANES)
+            .input('C', Tags.Items.DUSTS_GLOWSTONE)
+            .unlockedBy(Wormhole.portal_frame);
+
         // Basic energy cell
         this.shaped(Wormhole.basic_energy_cell)
             .pattern("ABA")
@@ -94,6 +124,18 @@ public class WormholeRecipeGenerator extends RecipeGenerator {
             .input('C', Items.FURNACE)
             .input('D', Tags.Items.DUSTS_REDSTONE)
             .unlockedBy(Tags.Items.INGOTS_IRON);
+
+        // Ender generator
+        this.shaped(Wormhole.ender_generator)
+            .customSerializer(NBTRecipe.SERIALIZER)
+            .pattern("ABA")
+            .pattern("BCB")
+            .pattern("DDD")
+            .input('A', Tags.Items.INGOTS_IRON)
+            .input('B', Tags.Items.ENDER_PEARLS)
+            .input('C', Wormhole.coal_generator)
+            .input('D', Tags.Items.OBSIDIAN)
+            .unlockedBy(Wormhole.coal_generator);
 
         // Target definition device
         this.shaped(Wormhole.target_device)
