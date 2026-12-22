@@ -22,6 +22,10 @@ public class WormholeLootTableGenerator extends LootTableGenerator {
         this.dropSelf(Wormhole.creative_energy_cell);
         this.dropSelf(Wormhole.basic_target_cell);
         this.dropSelf(Wormhole.advanced_target_cell);
+        this.dropSelf(Wormhole.dimensional_core);
+        this.dropSelf(Wormhole.redstone_port);
+        this.dropSelf(Wormhole.portal_display);
         this.dropSelf(Wormhole.coal_generator);
+        this.dropSelf(Wormhole.ender_generator);
     }
 }
