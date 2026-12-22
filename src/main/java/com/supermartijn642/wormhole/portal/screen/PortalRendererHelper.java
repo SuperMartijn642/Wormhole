@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -29,9 +30,11 @@ import org.joml.Vector3f;
  */
 public class PortalRendererHelper {
 
-    private static final int ROTATE_TIME = 30000;
-
-    public static void drawPortal(PoseStack poseStack, PortalShape shape, float x, float y, float width, float height){ // TODO fix transparency
+    /**
+     * @param pitch rotation around the horizontal axis in radians
+     * @param yaw   rotation around the vertical axis in radians
+     */
+    public static void drawPortal(PoseStack poseStack, PortalShape shape, float x, float y, float width, float height, float pitch, float yaw){ // TODO fix transparency
         Level level = ClientUtils.getWorld();
         float scale = Math.min(width, height) / ((float)shape.span + 1);
         Vector3f center = new Vector3f(
@@ -45,8 +48,8 @@ public class PortalRendererHelper {
         poseStack.scale(scale, -scale, -scale);
         MultiBufferSource.BufferSource bufferSource = RenderUtils.getMainBufferSource();
 
-        poseStack.mulPose(new Quaternionf().setAngleAxis(Math.PI / 4, 1, 0, 0));
-        poseStack.mulPose(new Quaternionf().setAngleAxis((double)(System.currentTimeMillis() % ROTATE_TIME) / ROTATE_TIME * 2 * Math.PI, 0, 1, 0));
+        poseStack.mulPose(new Quaternionf().setAngleAxis(pitch, 1, 0, 0));
+        poseStack.mulPose(new Quaternionf().setAngleAxis(yaw, 0, 1, 0));
         poseStack.translate(-center.x(), -center.y(), -center.z());
 
         for(BlockPos pos : shape.frame)
@@ -75,7 +78,14 @@ public class PortalRendererHelper {
         poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
         poseStack.translate(-0.5, -0.5, -0.5);
 
-        ModelBlockRenderer.renderModel(poseStack.last(), bufferSource.getBuffer(renderType), model, valid ? 1 : 0.5f, valid ? 1 : 0.5f, valid ? 1 : 0.8f, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        int tint = ClientUtils.getMinecraft().getBlockColors().getColor(state, level, pos);
+        float red = ARGB.redFloat(tint), green = ARGB.greenFloat(tint), blue = ARGB.blueFloat(tint);
+        if(!valid){
+            red *= 0.5f;
+            green *= 0.5f;
+            blue *= 0.8f;
+        }
+        ModelBlockRenderer.renderModel(poseStack.last(), bufferSource.getBuffer(renderType), model, red, green, blue, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
 
         poseStack.popPose();
     }
