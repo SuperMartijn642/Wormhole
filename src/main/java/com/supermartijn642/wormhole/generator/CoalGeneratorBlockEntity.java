@@ -122,6 +122,8 @@ public class CoalGeneratorBlockEntity extends GeneratorBlockEntity implements II
         if(stack.isEmpty() || (!this.stack.isEmpty() && (!ItemStack.isSame(this.stack, stack) ||
             !ItemStack.tagMatches(this.stack, stack))))
             return stack;
+        if(!this.isItemValid(slot, stack))
+            return stack;
 
         int count = Math.min(stack.getMaxStackSize() - this.stack.getCount(), stack.getCount());
         if(!simulate && count > 0){
@@ -138,7 +140,18 @@ public class CoalGeneratorBlockEntity extends GeneratorBlockEntity implements II
 
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate){
-        return ItemStack.EMPTY;
+        if(amount <= 0 || this.stack.isEmpty() || this.isItemValid(slot, this.stack))
+            return ItemStack.EMPTY;
+
+        ItemStack result = this.stack.copy();
+        result.setCount(Math.min(amount, this.stack.getCount()));
+        if(!simulate){
+            ItemStack newStack = this.stack.copy();
+            newStack.shrink(result.getCount());
+            this.stack = newStack.isEmpty() ? ItemStack.EMPTY : newStack;
+            this.dataChanged();
+        }
+        return result;
     }
 
     @Override
