@@ -1,7 +1,8 @@
 package com.supermartijn642.wormhole.energycell;
 
-import com.supermartijn642.core.EnergyFormat;
-import com.supermartijn642.core.TextComponents;
+import com.supermartijn642.wormhole.ItemTooltips;
+import com.supermartijn642.wormhole.portal.IEnergyCellEntity;
+import com.supermartijn642.wormhole.portal.PortalGroup;
 import com.supermartijn642.wormhole.portal.PortalGroupBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -9,9 +10,12 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.state.IntegerProperty;
 import net.minecraft.state.StateContainer;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.IBlockReader;
+import net.minecraft.world.World;
+import net.minecraftforge.common.util.Constants;
 
 import javax.annotation.Nullable;
 import java.util.function.Consumer;
@@ -33,16 +37,26 @@ public class EnergyCellBlock extends PortalGroupBlock {
 
     @Override
     protected void appendItemInformation(ItemStack stack, @Nullable IBlockReader level, Consumer<ITextComponent> info, boolean advanced){
-        info.accept(TextComponents.translation("wormhole.energy_cell.info").color(TextFormatting.AQUA).get());
+        if(this.type == EnergyCellType.CREATIVE)
+            ItemTooltips.description(info, "wormhole.creative_energy_cell.info");
+        else{
+            ItemTooltips.description(info, "wormhole.energy_cell.info");
+            CompoundNBT tag = stack.hasTag() && stack.getTag().contains("tileData", Constants.NBT.TAG_COMPOUND) ? stack.getTag().getCompound("tileData") : null;
+            int energy = tag == null || tag.isEmpty() ? 0 : tag.getInt("energy");
+            ItemTooltips.energy(info, energy, this.type.getCapacity());
+        }
+        ItemTooltips.usage(info, ItemTooltips.line("wormhole.tooltip.place_in_frame"));
+    }
 
-        CompoundNBT tag = stack.getOrCreateTag().contains("tileData") ? stack.getOrCreateTag().getCompound("tileData") : null;
+    @Override
+    public boolean hasAnalogOutputSignal(BlockState state){
+        return true;
+    }
 
-        int energy = this.type == EnergyCellType.CREATIVE ? this.type.getCapacity() :
-            tag == null || tag.isEmpty() || !tag.contains("energy") ? 0 : tag.getInt("energy");
-        int capacity = this.type.getCapacity();
-
-        if(capacity > 0)
-            info.accept(TextComponents.string(EnergyFormat.formatCapacityWithUnit(energy, capacity)).color(TextFormatting.YELLOW).get());
+    @Override
+    public int getAnalogOutputSignal(BlockState state, World level, BlockPos pos){
+        TileEntity entity = level.getBlockEntity(pos);
+        return entity instanceof IEnergyCellEntity ? PortalGroup.getSignalStrength(((IEnergyCellEntity)entity).getEnergyStored(false), ((IEnergyCellEntity)entity).getMaxEnergyStored(false)) : 0;
     }
 
     @Override

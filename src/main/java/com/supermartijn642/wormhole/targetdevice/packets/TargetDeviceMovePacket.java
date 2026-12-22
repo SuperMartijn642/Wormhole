@@ -2,26 +2,28 @@ package com.supermartijn642.wormhole.targetdevice.packets;
 
 import com.supermartijn642.core.network.PacketContext;
 import com.supermartijn642.wormhole.packet.TargetDevicePacket;
-import com.supermartijn642.wormhole.portal.PortalTarget;
 import com.supermartijn642.wormhole.targetdevice.TargetDeviceItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.Hand;
 
-import java.util.List;
+import java.util.UUID;
 
 /**
  * Created 10/25/2020 by SuperMartijn642
  */
 public class TargetDeviceMovePacket extends TargetDevicePacket {
 
-    private int index;
-    private boolean up;
+    private UUID target;
+    private int before;
 
-    public TargetDeviceMovePacket(Hand hand, int index, boolean up){
+    /**
+     * @param before the target ends up in front of the target which has this index now
+     */
+    public TargetDeviceMovePacket(Hand hand, UUID target, int before){
         super(hand);
-        this.index = index;
-        this.up = up;
+        this.target = target;
+        this.before = before;
     }
 
     public TargetDeviceMovePacket(){
@@ -30,22 +32,19 @@ public class TargetDeviceMovePacket extends TargetDevicePacket {
     @Override
     public void write(PacketBuffer buffer){
         super.write(buffer);
-        buffer.writeInt(this.index);
-        buffer.writeBoolean(this.up);
+        buffer.writeUUID(this.target);
+        buffer.writeInt(this.before);
     }
 
     @Override
     public void read(PacketBuffer buffer){
         super.read(buffer);
-        this.index = buffer.readInt();
-        this.up = buffer.readBoolean();
+        this.target = buffer.readUUID();
+        this.before = buffer.readInt();
     }
 
     @Override
     protected void handle(ItemStack targetDevice, PacketContext context){
-        List<PortalTarget> targets = TargetDeviceItem.getTargets(targetDevice);
-        if(this.index < 0 || this.index > targets.size() - 1)
-            return;
-        TargetDeviceItem.moveTarget(targetDevice, this.index, this.up);
+        TargetDeviceItem.moveTarget(targetDevice, TargetDeviceItem.getTargetIndex(targetDevice, this.target), this.before);
     }
 }
