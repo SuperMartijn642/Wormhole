@@ -9,6 +9,7 @@ import com.supermartijn642.core.item.BaseItem;
 import com.supermartijn642.core.item.CreativeItemGroup;
 import com.supermartijn642.core.item.ItemProperties;
 import com.supermartijn642.core.network.PacketChannel;
+import com.supermartijn642.core.network.PacketDirection;
 import com.supermartijn642.core.registry.GeneratorRegistrationHandler;
 import com.supermartijn642.core.registry.RegistrationHandler;
 import com.supermartijn642.core.registry.RegistryEntryAcceptor;
@@ -16,23 +17,29 @@ import com.supermartijn642.wormhole.data.*;
 import com.supermartijn642.wormhole.energycell.EnergyCellBlock;
 import com.supermartijn642.wormhole.energycell.EnergyCellBlockEntity;
 import com.supermartijn642.wormhole.energycell.EnergyCellType;
-import com.supermartijn642.wormhole.generator.CoalGeneratorBlock;
-import com.supermartijn642.wormhole.generator.CoalGeneratorBlockEntity;
-import com.supermartijn642.wormhole.generator.CoalGeneratorContainer;
+import com.supermartijn642.wormhole.generator.*;
+import com.supermartijn642.wormhole.packet.RemoveGroupPacket;
 import com.supermartijn642.wormhole.packet.UpdateGroupPacket;
+import com.supermartijn642.wormhole.packet.UpdateGroupStatePacket;
 import com.supermartijn642.wormhole.packet.UpdateGroupsPacket;
-import com.supermartijn642.wormhole.portal.PortalGroupBlock;
+import com.supermartijn642.wormhole.particle.TravelRingParticleType;
+import com.supermartijn642.wormhole.portal.PortalFrameBlock;
 import com.supermartijn642.wormhole.portal.PortalGroupBlockEntity;
 import com.supermartijn642.wormhole.portal.packets.*;
+import com.supermartijn642.wormhole.portaldisplay.PortalDisplayBlock;
+import com.supermartijn642.wormhole.portaldisplay.PortalDisplayBlockEntity;
+import com.supermartijn642.wormhole.portaldisplay.PortalDisplaySettingsPacket;
+import com.supermartijn642.wormhole.redstoneport.RedstonePortBlock;
+import com.supermartijn642.wormhole.redstoneport.RedstonePortBlockEntity;
+import com.supermartijn642.wormhole.redstoneport.RedstonePortSettingsPacket;
 import com.supermartijn642.wormhole.targetcell.TargetCellBlock;
 import com.supermartijn642.wormhole.targetcell.TargetCellBlockEntity;
 import com.supermartijn642.wormhole.targetcell.TargetCellType;
 import com.supermartijn642.wormhole.targetdevice.TargetDeviceItem;
-import com.supermartijn642.wormhole.targetdevice.packets.TargetDeviceAddPacket;
-import com.supermartijn642.wormhole.targetdevice.packets.TargetDeviceMovePacket;
-import com.supermartijn642.wormhole.targetdevice.packets.TargetDeviceNamePacket;
-import com.supermartijn642.wormhole.targetdevice.packets.TargetDeviceRemovePacket;
+import com.supermartijn642.wormhole.targetdevice.packets.*;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import org.slf4j.Logger;
 
 /**
  * Created 7/7/2020 by SuperMartijn642
@@ -40,17 +47,7 @@ import net.neoforged.fml.common.Mod;
 @Mod("wormhole")
 public class Wormhole {
 
-    /*
-    TODO
-    - item tooltips
-    - dimensional core
-    - generators
-    - screen
-    - redstone
-
-    - improved textures
-     */
-
+    public static final Logger LOGGER = CommonUtils.getLogger("wormhole");
     public static final PacketChannel CHANNEL = PacketChannel.create("wormhole");
 
     @RegistryEntryAcceptor(namespace = "wormhole", identifier = "portal_frame", registry = RegistryEntryAcceptor.Registry.BLOCKS)
@@ -75,6 +72,14 @@ public class Wormhole {
     public static TargetCellBlock advanced_target_cell;
     @RegistryEntryAcceptor(namespace = "wormhole", identifier = "coal_generator", registry = RegistryEntryAcceptor.Registry.BLOCKS)
     public static CoalGeneratorBlock coal_generator;
+    @RegistryEntryAcceptor(namespace = "wormhole", identifier = "ender_generator", registry = RegistryEntryAcceptor.Registry.BLOCKS)
+    public static EnderGeneratorBlock ender_generator;
+    @RegistryEntryAcceptor(namespace = "wormhole", identifier = "dimensional_core", registry = RegistryEntryAcceptor.Registry.BLOCKS)
+    public static DimensionalCoreBlock dimensional_core;
+    @RegistryEntryAcceptor(namespace = "wormhole", identifier = "redstone_port", registry = RegistryEntryAcceptor.Registry.BLOCKS)
+    public static RedstonePortBlock redstone_port;
+    @RegistryEntryAcceptor(namespace = "wormhole", identifier = "portal_display", registry = RegistryEntryAcceptor.Registry.BLOCKS)
+    public static PortalDisplayBlock portal_display;
 
     @RegistryEntryAcceptor(namespace = "wormhole", identifier = "portal_frame_tile", registry = RegistryEntryAcceptor.Registry.BLOCK_ENTITY_TYPES)
     public static BaseBlockEntityType<?> portal_frame_tile;
@@ -94,33 +99,52 @@ public class Wormhole {
     public static BaseBlockEntityType<TargetCellBlockEntity> advanced_target_cell_tile;
     @RegistryEntryAcceptor(namespace = "wormhole", identifier = "coal_generator_tile", registry = RegistryEntryAcceptor.Registry.BLOCK_ENTITY_TYPES)
     public static BaseBlockEntityType<CoalGeneratorBlockEntity> coal_generator_tile;
+    @RegistryEntryAcceptor(namespace = "wormhole", identifier = "ender_generator_tile", registry = RegistryEntryAcceptor.Registry.BLOCK_ENTITY_TYPES)
+    public static BaseBlockEntityType<EnderGeneratorBlockEntity> ender_generator_tile;
+    @RegistryEntryAcceptor(namespace = "wormhole", identifier = "dimensional_core_tile", registry = RegistryEntryAcceptor.Registry.BLOCK_ENTITY_TYPES)
+    public static BaseBlockEntityType<DimensionalCoreBlockEntity> dimensional_core_tile;
+    @RegistryEntryAcceptor(namespace = "wormhole", identifier = "redstone_port_tile", registry = RegistryEntryAcceptor.Registry.BLOCK_ENTITY_TYPES)
+    public static BaseBlockEntityType<RedstonePortBlockEntity> redstone_port_tile;
+    @RegistryEntryAcceptor(namespace = "wormhole", identifier = "portal_display_tile", registry = RegistryEntryAcceptor.Registry.BLOCK_ENTITY_TYPES)
+    public static BaseBlockEntityType<PortalDisplayBlockEntity> portal_display_tile;
 
     @RegistryEntryAcceptor(namespace = "wormhole", identifier = "coal_generator_container", registry = RegistryEntryAcceptor.Registry.MENU_TYPES)
-    public static BaseContainerType<CoalGeneratorContainer> coal_generator_container;
+    public static BaseContainerType<GeneratorContainer> coal_generator_container;
+    @RegistryEntryAcceptor(namespace = "wormhole", identifier = "ender_generator_container", registry = RegistryEntryAcceptor.Registry.MENU_TYPES)
+    public static BaseContainerType<GeneratorContainer> ender_generator_container;
+
+    @RegistryEntryAcceptor(namespace = "wormhole", identifier = "travel_ring", registry = RegistryEntryAcceptor.Registry.PARTICLE_TYPES)
+    public static TravelRingParticleType travel_ring_particle;
 
     public static final CreativeItemGroup ITEM_GROUP = CreativeItemGroup.create("wormhole", () -> advanced_target_device).sortAlphabetically();
 
-    public Wormhole(){
-        CHANNEL.registerMessage(TargetDeviceAddPacket.class, TargetDeviceAddPacket::new, true);
-        CHANNEL.registerMessage(TargetDeviceMovePacket.class, TargetDeviceMovePacket::new, true);
-        CHANNEL.registerMessage(TargetDeviceRemovePacket.class, TargetDeviceRemovePacket::new, true);
-        CHANNEL.registerMessage(TargetDeviceNamePacket.class, TargetDeviceNamePacket::new, true);
-        CHANNEL.registerMessage(PortalAddTargetPacket.class, PortalAddTargetPacket::new, true);
-        CHANNEL.registerMessage(PortalClearTargetPacket.class, PortalClearTargetPacket::new, true);
-        CHANNEL.registerMessage(PortalMoveTargetPacket.class, PortalMoveTargetPacket::new, true);
-        CHANNEL.registerMessage(PortalNameTargetPacket.class, PortalNameTargetPacket::new, true);
-        CHANNEL.registerMessage(PortalSelectTargetPacket.class, PortalSelectTargetPacket::new, true);
-        CHANNEL.registerMessage(UpdateGroupPacket.class, UpdateGroupPacket::new, true);
-        CHANNEL.registerMessage(UpdateGroupsPacket.class, UpdateGroupsPacket::new, true);
-        CHANNEL.registerMessage(PortalColorTargetPacket.class, PortalColorTargetPacket::new, true);
-        CHANNEL.registerMessage(PortalActivatePacket.class, PortalActivatePacket::new, true);
-        CHANNEL.registerMessage(PortalDeactivatePacket.class, PortalDeactivatePacket::new, true);
+    public Wormhole(IEventBus eventBus){
+        CHANNEL.registerMessage(TargetDeviceAddPacket.class, TargetDeviceAddPacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(TargetDeviceMovePacket.class, TargetDeviceMovePacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(TargetDeviceRemovePacket.class, TargetDeviceRemovePacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(TargetDeviceNamePacket.class, TargetDeviceNamePacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PortalAddTargetPacket.class, PortalAddTargetPacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PortalClearTargetPacket.class, PortalClearTargetPacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PortalMoveTargetPacket.class, PortalMoveTargetPacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PortalNameTargetPacket.class, PortalNameTargetPacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(UpdateGroupPacket.class, UpdateGroupPacket::new, PacketDirection.SERVER_TO_CLIENT, true);
+        CHANNEL.registerMessage(UpdateGroupsPacket.class, UpdateGroupsPacket::new, PacketDirection.SERVER_TO_CLIENT, true);
+        CHANNEL.registerMessage(PortalColorTargetPacket.class, PortalColorTargetPacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PortalDeactivatePacket.class, PortalDeactivatePacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PortalOpenTargetPacket.class, PortalOpenTargetPacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PortalCopyTargetPacket.class, PortalCopyTargetPacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(TargetDeviceColorPacket.class, TargetDeviceColorPacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(UpdateGroupStatePacket.class, UpdateGroupStatePacket::new, PacketDirection.SERVER_TO_CLIENT, true);
+        CHANNEL.registerMessage(RemoveGroupPacket.class, RemoveGroupPacket::new, PacketDirection.SERVER_TO_CLIENT, true);
+        CHANNEL.registerMessage(PortalSettingsPacket.class, PortalSettingsPacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(RedstonePortSettingsPacket.class, RedstonePortSettingsPacket::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PortalDisplaySettingsPacket.class, PortalDisplaySettingsPacket::new, PacketDirection.CLIENT_TO_SERVER, true);
 
         PortalGroupCapability.registerListeners();
 
         register();
         if(CommonUtils.getEnvironmentSide().isClient())
-            WormholeClient.register();
+            WormholeClient.register(eventBus);
         registerGenerators();
     }
 
@@ -128,7 +152,7 @@ public class Wormhole {
         RegistrationHandler handler = RegistrationHandler.get("wormhole");
 
         // Portal frame
-        handler.registerBlock("portal_frame", () -> new PortalGroupBlock(() -> portal_frame_tile));
+        handler.registerBlock("portal_frame", PortalFrameBlock::new);
         handler.registerBlockEntityType("portal_frame_tile", () -> BaseBlockEntityType.create((pos, state) -> new PortalGroupBlockEntity(portal_frame_tile, pos, state), portal_frame));
         handler.registerItem("portal_frame", () -> new BaseBlockItem(portal_frame, ItemProperties.create().group(ITEM_GROUP)));
 
@@ -156,15 +180,38 @@ public class Wormhole {
             handler.registerItem(type.getRegistryName(), () -> new BaseBlockItem(type.getBlock(), ItemProperties.create().group(ITEM_GROUP)));
         }
 
+        // Dimensional core
+        handler.registerBlock("dimensional_core", DimensionalCoreBlock::new);
+        handler.registerBlockEntityType("dimensional_core_tile", () -> BaseBlockEntityType.create(DimensionalCoreBlockEntity::new, dimensional_core));
+        handler.registerItem("dimensional_core", () -> new BaseBlockItem(dimensional_core, ItemProperties.create().group(ITEM_GROUP)));
+
+        // Redstone port
+        handler.registerBlock("redstone_port", RedstonePortBlock::new);
+        handler.registerBlockEntityType("redstone_port_tile", () -> BaseBlockEntityType.create(RedstonePortBlockEntity::new, redstone_port));
+        handler.registerItem("redstone_port", () -> new BaseBlockItem(redstone_port, ItemProperties.create().group(ITEM_GROUP)));
+
+        // Portal display
+        handler.registerBlock("portal_display", PortalDisplayBlock::new);
+        handler.registerBlockEntityType("portal_display_tile", () -> BaseBlockEntityType.create(PortalDisplayBlockEntity::new, portal_display));
+        handler.registerItem("portal_display", () -> new BaseBlockItem(portal_display, ItemProperties.create().group(ITEM_GROUP)));
+
         // Coal generator
         handler.registerBlock("coal_generator", CoalGeneratorBlock::new);
         handler.registerBlockEntityType("coal_generator_tile", () -> BaseBlockEntityType.create(CoalGeneratorBlockEntity::new, coal_generator));
         handler.registerItem("coal_generator", () -> new BaseBlockItem(coal_generator, ItemProperties.create().group(ITEM_GROUP)));
-        handler.registerMenuType("coal_generator_container", () -> BaseContainerType.create((container, data) -> data.writeBlockPos(container.getBlockEntityPos()), (player, data) -> new CoalGeneratorContainer(player, data.readBlockPos())));
+        handler.registerMenuType("coal_generator_container", () -> BaseContainerType.create((container, data) -> data.writeBlockPos(container.getBlockEntityPos()), (player, data) -> new GeneratorContainer(coal_generator_container, player, data.readBlockPos())));
+        // Ender generator
+        handler.registerBlock("ender_generator", EnderGeneratorBlock::new);
+        handler.registerBlockEntityType("ender_generator_tile", () -> BaseBlockEntityType.create(EnderGeneratorBlockEntity::new, ender_generator));
+        handler.registerItem("ender_generator", () -> new BaseBlockItem(ender_generator, ItemProperties.create().group(ITEM_GROUP)));
+        handler.registerMenuType("ender_generator_container", () -> BaseContainerType.create((container, data) -> data.writeBlockPos(container.getBlockEntityPos()), (player, data) -> new GeneratorContainer(ender_generator_container, player, data.readBlockPos())));
 
         // Target devices
         handler.registerItem("target_device", () -> new TargetDeviceItem(WormholeConfig.basicDeviceTargetCount));
         handler.registerItem("advanced_target_device", () -> new TargetDeviceItem(WormholeConfig.advancedDeviceTargetCount));
+
+        // Particles
+        handler.registerParticleType("travel_ring", TravelRingParticleType::new);
 
         // NBT recipe serializer
         handler.registerRecipeSerializer("nbtrecipe", NBTRecipe.SERIALIZER);
@@ -182,5 +229,6 @@ public class Wormhole {
         handler.addGenerator(WormholeRecipeGenerator::new);
         handler.addGenerator(WormholeTagGenerator::new);
         handler.addGenerator(WormholeAtlasSourceGenerator::new);
+        handler.addGenerator(WormholeAdvancementGenerator::new);
     }
 }

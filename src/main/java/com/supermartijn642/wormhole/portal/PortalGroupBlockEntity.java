@@ -33,6 +33,17 @@ public class PortalGroupBlockEntity extends BaseBlockEntity implements TickableB
             this.getGroup().tick();
     }
 
+    /**
+     * Should be called when the energy in this block entity changed. While it is part of a portal, clients get the
+     * energy from the portal instead of from this block entity.
+     */
+    public void energyChanged(){
+        if(this.hasGroup())
+            this.setChanged();
+        else
+            this.dataChanged();
+    }
+
     @Override
     protected CompoundTag writeData(){
         return new CompoundTag();
@@ -44,7 +55,9 @@ public class PortalGroupBlockEntity extends BaseBlockEntity implements TickableB
 
     @Override
     public void onBreak(){
-        if(this.hasGroup())
-            this.getGroup().destroy();
+        // A block placed in the opening of a closed portal isn't part of the portal
+        PortalGroup group = this.getGroup();
+        if(group != null && group.shape.frame.contains(this.worldPosition))
+            group.destroy();
     }
 }
