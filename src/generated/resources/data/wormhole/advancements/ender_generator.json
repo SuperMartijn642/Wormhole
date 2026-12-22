@@ -1,0 +1,35 @@
+{
+  "parent": "wormhole:portal",
+  "display": {
+    "icon": {
+      "item": "wormhole:ender_generator"
+    },
+    "title": {
+      "translate": "wormhole.advancement.ender_generator.title"
+    },
+    "description": {
+      "translate": "wormhole.advancement.ender_generator.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_ender_generator": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "wormhole:ender_generator"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_ender_generator"
+    ]
+  ]
+}

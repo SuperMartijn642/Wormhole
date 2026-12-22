@@ -1,6 +1,7 @@
 package com.supermartijn642.wormhole;
 
 import com.google.gson.JsonObject;
+import com.supermartijn642.wormhole.targetdevice.PortalLink;
 import net.minecraft.inventory.CraftingInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -11,6 +12,7 @@ import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.registries.ForgeRegistryEntry;
 
 import javax.annotation.Nullable;
@@ -56,7 +58,15 @@ public class NBTRecipe extends ShapedRecipe {
             for(int j = 0; j < inventory.getWidth(); j++){
                 ItemStack stack = inventory.getItem(i * inventory.getWidth() + j);
                 if(stack.hasTag() && items.contains(stack.getItem())){
-                    compound = stack.getTag();
+                    compound = stack.getTag().copy();
+                    // A portal selected on a target device isn't kept
+                    compound.remove(PortalLink.TAG);
+                    // The generators use different fuels, so only the energy can be kept
+                    if(stack.getItem() == Item.byBlock(Wormhole.coal_generator) && compound.contains("tileData", Constants.NBT.TAG_COMPOUND)){
+                        CompoundNBT energy = new CompoundNBT();
+                        energy.putInt("energy", compound.getCompound("tileData").getInt("energy"));
+                        compound.put("tileData", energy);
+                    }
                     break loop;
                 }
             }
@@ -69,6 +79,18 @@ public class NBTRecipe extends ShapedRecipe {
         }
 
         return this.getResultItem().copy();
+    }
+
+    @Override
+    public NonNullList<ItemStack> getRemainingItems(CraftingInventory inventory){
+        NonNullList<ItemStack> remainingItems = super.getRemainingItems(inventory);
+        for(int i = 0; i < inventory.getContainerSize(); i++){
+            ItemStack stack = inventory.getItem(i);
+            // Generators broken in versions before 1.2.0 still have their fuel inside
+            if(stack.getItem() == Item.byBlock(Wormhole.coal_generator) && stack.hasTag() && stack.getTag().contains("tileData", Constants.NBT.TAG_COMPOUND))
+                remainingItems.set(i, ItemStack.of(stack.getTag().getCompound("tileData").getCompound("stack")));
+        }
+        return remainingItems;
     }
 
     @Override
