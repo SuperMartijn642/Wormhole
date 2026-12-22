@@ -16,8 +16,8 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
 
-import java.util.LinkedList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -27,18 +27,23 @@ public class NBTRecipe extends ShapedRecipe {
 
     public static final RecipeSerializer<NBTRecipe> SERIALIZER = new Serializer();
 
-    private static final List<Item> VALID_ITEMS = new LinkedList<>();
+    private static Set<Item> validItems;
 
-    static{
-        VALID_ITEMS.add(Wormhole.target_device);
-        VALID_ITEMS.add(Wormhole.advanced_target_device);
+    private static Set<Item> getValidItems(){
+        if(validItems == null){
+            Set<Item> items = new HashSet<>();
+            items.add(Wormhole.target_device);
+            items.add(Wormhole.advanced_target_device);
 
-        VALID_ITEMS.add(Item.byBlock(Wormhole.portal_stabilizer));
-        VALID_ITEMS.add(Item.byBlock(Wormhole.basic_energy_cell));
-        VALID_ITEMS.add(Item.byBlock(Wormhole.advanced_energy_cell));
-        VALID_ITEMS.add(Item.byBlock(Wormhole.basic_target_cell));
-        VALID_ITEMS.add(Item.byBlock(Wormhole.advanced_target_cell));
-        VALID_ITEMS.add(Item.byBlock(Wormhole.coal_generator));
+            items.add(Item.byBlock(Wormhole.portal_stabilizer));
+            items.add(Item.byBlock(Wormhole.basic_energy_cell));
+            items.add(Item.byBlock(Wormhole.advanced_energy_cell));
+            items.add(Item.byBlock(Wormhole.basic_target_cell));
+            items.add(Item.byBlock(Wormhole.advanced_target_cell));
+            items.add(Item.byBlock(Wormhole.coal_generator));
+            validItems = items;
+        }
+        return validItems;
     }
 
     private final String group;
@@ -59,11 +64,12 @@ public class NBTRecipe extends ShapedRecipe {
     @Override
     public ItemStack assemble(CraftingContainer inventory, HolderLookup.Provider provider){
         ItemStack result = this.getResultItem(provider).copy();
+        Set<Item> items = getValidItems();
         loop:
         for(int i = 0; i < inventory.getHeight(); i++){
             for(int j = 0; j < inventory.getWidth(); j++){
                 ItemStack stack = inventory.getItem(i * inventory.getWidth() + j);
-                if(!VALID_ITEMS.contains(stack.getItem()))
+                if(!items.contains(stack.getItem()))
                     continue;
                 if(stack.has(BaseBlock.TILE_DATA)){
                     result.set(BaseBlock.TILE_DATA, stack.get(BaseBlock.TILE_DATA));
