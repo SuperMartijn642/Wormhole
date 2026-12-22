@@ -1,0 +1,88 @@
+package com.supermartijn642.wormhole.generator;
+
+import com.supermartijn642.core.gui.BaseContainerType;
+import com.supermartijn642.core.gui.BlockEntityBaseContainer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * Created 12/21/2020 by SuperMartijn642
+ */
+public class GeneratorContainer extends BlockEntityBaseContainer<GeneratorBlockEntity> {
+
+    public GeneratorContainer(BaseContainerType<?> type, Player player, BlockPos pos){
+        super(type, player, player.level, pos);
+        this.addSlots();
+    }
+
+    @Override
+    protected void addSlots(Player player, GeneratorBlockEntity entity){
+        this.addSlot(new DummySlot(0, 26, 34) {
+            @Override
+            public ItemStack getItem(){
+                return object.getStack();
+            }
+
+            @Override
+            public void set(ItemStack stack){
+                object.setStack(stack);
+            }
+
+            @Override
+            public void setChanged(){
+                object.dataChanged();
+            }
+
+            @Override
+            public boolean mayPlace(ItemStack stack){
+                return object.isItemValid(stack);
+            }
+        });
+
+        this.addPlayerSlots(12, 110);
+    }
+
+    /**
+     * @return the number of ticks a single item of the given stack burns for, or 0 if the stack isn't in one of the slots
+     */
+    public int getBurnTime(ItemStack stack){
+        for(int slot = 0; slot < this.slots.size(); slot++){
+            if(this.slots.get(slot).getItem() == stack)
+                return stack.isEmpty() || this.object == null || !this.object.isItemValid(stack) ? 0 : this.object.getBurnTime(stack);
+        }
+        return 0;
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index){
+        ItemStack returnStack = ItemStack.EMPTY;
+
+        Slot slot = this.slots.get(index);
+        if(slot != null && slot.hasItem()){
+            ItemStack slotStack = slot.getItem();
+            returnStack = slotStack.copy();
+            if(index == 0){
+                if(!this.moveItemStackTo(slotStack, 1, this.slots.size(), true))
+                    return ItemStack.EMPTY;
+            }else if(!this.moveItemStackTo(slotStack, 0, 1, false))
+                return ItemStack.EMPTY;
+
+            if(slotStack.isEmpty())
+                slot.set(ItemStack.EMPTY);
+            else
+                slot.setChanged();
+        }
+
+        return returnStack;
+    }
+
+    public GeneratorBlockEntity getBlockEntity(){
+        return this.object;
+    }
+
+    public BlockPos getBlockEntityPos(){
+        return this.blockEntityPos;
+    }
+}
