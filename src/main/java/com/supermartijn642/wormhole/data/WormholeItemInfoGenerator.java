@@ -25,7 +25,11 @@ public class WormholeItemInfoGenerator extends ItemInfoGenerator {
         this.simpleInfo(Wormhole.basic_target_cell, "block/portal_frame");
         for(TargetCellType type : TargetCellType.values())
             this.simpleInfo(type.getBlock(), "block/target_cells/" + type.getRegistryName() + "_0");
+        this.simpleInfo(Wormhole.dimensional_core, "block/dimensional_core_off");
+        this.simpleInfo(Wormhole.redstone_port, "block/redstone_port_off");
+        this.simpleInfo(Wormhole.portal_display, "item/portal_display");
         this.simpleInfo(Wormhole.coal_generator, "block/coal_generator");
+        this.simpleInfo(Wormhole.ender_generator, "block/ender_generator/item");
         this.simpleInfo(Wormhole.target_device, "item/target_device");
         this.simpleInfo(Wormhole.advanced_target_device, "item/advanced_target_device");
     }
