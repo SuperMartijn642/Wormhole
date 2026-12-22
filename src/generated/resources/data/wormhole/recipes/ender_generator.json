@@ -1,0 +1,25 @@
+{
+  "type": "wormhole:nbtrecipe",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "DDD"
+  ],
+  "key": {
+    "A": {
+      "tag": "c:iron_ingots"
+    },
+    "B": {
+      "item": "minecraft:ender_pearl"
+    },
+    "C": {
+      "item": "wormhole:coal_generator"
+    },
+    "D": {
+      "item": "minecraft:obsidian"
+    }
+  },
+  "result": {
+    "id": "wormhole:ender_generator"
+  }
+}
