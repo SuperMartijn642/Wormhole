@@ -4,9 +4,14 @@ classTweaker v1 official
 accessible field net/minecraft/client/renderer/block/BlockModelRenderState renderType Lnet/minecraft/client/renderer/rendertype/RenderType;
 # DynamicGpuData
 accessible field net/minecraft/client/renderer/DynamicGpuData NO_OFFSET Lorg/joml/Vector3fc;
-# Entity
-accessible field net/minecraft/world/entity/Entity portalCooldown I
 # RenderSetup
 accessible field net/minecraft/client/renderer/rendertype/RenderSetup textureTransform Lnet/minecraft/client/renderer/rendertype/TextureTransform;
+# ServerGamePacketListenerImpl
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl vehicleFirstGoodX D
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl vehicleFirstGoodY D
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl vehicleFirstGoodZ D
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl vehicleLastGoodX D
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl vehicleLastGoodY D
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl vehicleLastGoodZ D
 # ShapedRecipe
 accessible field net/minecraft/world/item/crafting/ShapedRecipe pattern Lnet/minecraft/world/item/crafting/ShapedRecipePattern;

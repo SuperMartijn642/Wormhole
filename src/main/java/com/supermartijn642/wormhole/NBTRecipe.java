@@ -4,6 +4,8 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.supermartijn642.core.block.BaseBlock;
 import com.supermartijn642.wormhole.targetdevice.TargetDeviceItem;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.Item;
@@ -78,7 +80,14 @@ public class NBTRecipe extends ShapedRecipe {
                 if(!items.contains(stack.getItem()))
                     continue;
                 if(stack.has(BaseBlock.TILE_DATA)){
-                    result.set(BaseBlock.TILE_DATA, stack.get(BaseBlock.TILE_DATA));
+                    CompoundTag data = stack.get(BaseBlock.TILE_DATA);
+                    if(stack.is(Item.byBlock(Wormhole.coal_generator))){
+                        // The generators use different fuels, so only the energy can be kept
+                        CompoundTag energy = new CompoundTag();
+                        energy.putInt("energy", data.getIntOr("energy", 0));
+                        data = energy;
+                    }
+                    result.set(BaseBlock.TILE_DATA, data);
                     break loop;
                 }
                 if(stack.has(TargetDeviceItem.TARGETS)){
@@ -88,6 +97,18 @@ public class NBTRecipe extends ShapedRecipe {
             }
         }
         return result;
+    }
+
+    @Override
+    public NonNullList<ItemStack> getRemainingItems(CraftingInput input){
+        NonNullList<ItemStack> remainingItems = super.getRemainingItems(input);
+        for(int i = 0; i < input.size(); i++){
+            ItemStack stack = input.getItem(i);
+            // Generators broken in versions before 1.2.0 still have their fuel inside
+            if(stack.is(Item.byBlock(Wormhole.coal_generator)) && stack.has(BaseBlock.TILE_DATA))
+                remainingItems.set(i, stack.get(BaseBlock.TILE_DATA).read("stack", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+        }
+        return remainingItems;
     }
 
     @Override
