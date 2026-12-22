@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "wormhole:portal_stabilizer"
+    },
+    "title": {
+      "translate": "wormhole.advancement.portal.title"
+    },
+    "description": {
+      "translate": "wormhole.advancement.portal.description"
+    },
+    "frame": "task",
+    "background": "minecraft:block/obsidian",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}
