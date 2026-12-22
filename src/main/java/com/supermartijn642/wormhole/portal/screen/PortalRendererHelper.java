@@ -27,9 +27,11 @@ import org.joml.Vector3f;
  */
 public class PortalRendererHelper {
 
-    private static final int ROTATE_TIME = 30000;
-
-    public static void drawPortal(PoseStack poseStack, PortalShape shape, float x, float y, float width, float height){ // TODO fix transparency
+    /**
+     * @param pitch rotation around the horizontal axis in radians
+     * @param yaw   rotation around the vertical axis in radians
+     */
+    public static void drawPortal(PoseStack poseStack, PortalShape shape, float x, float y, float width, float height, float pitch, float yaw){ // TODO fix transparency
         Level level = ClientUtils.getWorld();
         float scale = Math.min(width, height) / ((float)shape.span + 1);
         Vector3f center = new Vector3f(
@@ -43,8 +45,8 @@ public class PortalRendererHelper {
         poseStack.scale(scale, -scale, -scale);
         MultiBufferSource.BufferSource bufferSource = RenderUtils.getMainBufferSource();
 
-        poseStack.mulPose(new Quaternionf().setAngleAxis(Math.PI / 4, 1, 0, 0));
-        poseStack.mulPose(new Quaternionf().setAngleAxis((double)(System.currentTimeMillis() % ROTATE_TIME) / ROTATE_TIME * 2 * Math.PI, 0, 1, 0));
+        poseStack.mulPose(new Quaternionf().setAngleAxis(pitch, 1, 0, 0));
+        poseStack.mulPose(new Quaternionf().setAngleAxis(yaw, 0, 1, 0));
         poseStack.translate(-center.x(), -center.y(), -center.z());
 
         for(BlockPos pos : shape.frame)
@@ -62,7 +64,6 @@ public class PortalRendererHelper {
 
     private static void renderBlock(Level level, BlockPos pos, PoseStack poseStack, MultiBufferSource bufferSource, boolean valid){
         BlockState state = level.getBlockState(pos);
-
         if(!(state.getBlock() instanceof EnergyCellBlock) && !(state.getBlock() instanceof TargetCellBlock) && state.getRenderShape() != RenderShape.MODEL)
             return;
 
@@ -79,18 +80,18 @@ public class PortalRendererHelper {
 
     private static void renderBlockEntity(Level level, BlockPos pos, PoseStack poseStack, MultiBufferSource bufferSource){
         BlockEntity entity = level.getBlockEntity(pos);
+        if(entity == null)
+            return;
 
-        if(entity != null){
-            BlockEntityRenderer<BlockEntity> entityRenderer = ClientUtils.getMinecraft().getBlockEntityRenderDispatcher().getRenderer(entity);
+        BlockEntityRenderer<BlockEntity> renderer = ClientUtils.getMinecraft().getBlockEntityRenderDispatcher().getRenderer(entity);
+        if(renderer == null)
+            return;
 
-            if(entityRenderer != null){
-                poseStack.pushPose();
-                poseStack.translate(pos.getX() - 0.5, pos.getY() - 0.5, pos.getZ() - 0.5);
+        poseStack.pushPose();
+        poseStack.translate(pos.getX() - 0.5, pos.getY() - 0.5, pos.getZ() - 0.5);
 
-                entityRenderer.render(entity, ClientUtils.getPartialTicks(), poseStack, bufferSource, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, Vec3.ZERO);
+        renderer.render(entity, ClientUtils.getPartialTicks(), poseStack, bufferSource, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, Vec3.ZERO);
 
-                poseStack.popPose();
-            }
-        }
+        poseStack.popPose();
     }
 }

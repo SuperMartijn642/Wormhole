@@ -47,7 +47,7 @@ public class EnergyCellBlockEntity extends PortalGroupBlockEntity implements IEn
 
         @Override
         public int getEnergyStored(boolean fromGroup){
-            return this.getMaxEnergyStored();
+            return this.getMaxEnergyStored(fromGroup);
         }
 
         @Override
@@ -65,14 +65,9 @@ public class EnergyCellBlockEntity extends PortalGroupBlockEntity implements IEn
             super.update();
             for(Direction direction : Direction.values()){
                 IEnergyStorage storage = this.level.getCapability(Capabilities.EnergyStorage.BLOCK, this.worldPosition.relative(direction), direction.getOpposite());
-                if(storage != null)
-                    this.pushEnergy(storage);
+                if(storage != null && storage.canReceive())
+                    storage.receiveEnergy(this.getMaxEnergyStored(false), false);
             }
-        }
-
-        public void pushEnergy(IEnergyStorage energyStorage){
-            if(energyStorage.canReceive())
-                energyStorage.receiveEnergy(this.getMaxEnergyStored(true), false);
         }
     }
 
@@ -88,9 +83,9 @@ public class EnergyCellBlockEntity extends PortalGroupBlockEntity implements IEn
     @Override
     public void update(){
         super.update();
-        // Update block state
+        // Update block state, only on the server as clients don't get the energy while the cell is part of a portal
         this.ticks++;
-        if(this.ticks >= 40){
+        if(!this.level.isClientSide && this.ticks >= 40){
             int maxEnergy = this.getMaxEnergyStored(true);
             int fillLevel = maxEnergy > 0 ? (int)Math.ceil((double)this.getEnergyStored(true) / maxEnergy * 15) : 0;
             if(this.getBlockState().getValue(EnergyCellBlock.ENERGY_LEVEL) != fillLevel){
@@ -105,26 +100,22 @@ public class EnergyCellBlockEntity extends PortalGroupBlockEntity implements IEn
         if(!fromGroup && this.hasGroup())
             return this.getGroup().receiveEnergy(maxReceive, simulate);
 
-        if(maxReceive < 0)
-            return -this.extractEnergy(-maxReceive, simulate);
-        int absorb = Math.min(this.getMaxEnergyStored(true) - this.energy, maxReceive);
-        if(!simulate){
+        int absorb = Math.max(0, Math.min(this.getMaxEnergyStored(true) - this.energy, maxReceive));
+        if(absorb > 0 && !simulate){
             this.energy += absorb;
-            if(absorb > 0)
-                this.dataChanged();
+            this.energyChanged();
         }
         return absorb;
     }
 
     @Override
     public int extractEnergy(int maxExtract, boolean simulate, boolean fromGroup){
-        if(maxExtract < 0)
-            return -this.receiveEnergy(-maxExtract, simulate);
-        int drain = Math.min(this.energy, maxExtract);
-        if(!simulate){
+        if(!fromGroup && this.hasGroup()) // Don't allow extracting energy when the cell is part of a portal
+            return 0;
+        int drain = Math.max(0, Math.min(this.energy, maxExtract));
+        if(drain > 0 && !simulate){
             this.energy -= drain;
-            if(drain > 0)
-                this.dataChanged();
+            this.energyChanged();
         }
         return drain;
     }

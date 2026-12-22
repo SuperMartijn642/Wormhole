@@ -1,0 +1,323 @@
+package com.supermartijn642.wormhole.screen;
+
+import com.supermartijn642.core.ClientUtils;
+import com.supermartijn642.core.EnergyFormat;
+import com.supermartijn642.core.TextComponents;
+import com.supermartijn642.core.gui.GuiGraphicsHelper;
+import com.supermartijn642.core.gui.widget.WidgetRenderContext;
+import com.supermartijn642.wormhole.portal.PortalSurface;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.Level;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+
+/**
+ * Draws the parts all of Wormhole's screens are made of.
+ * <p>
+ * Created 22/12/2026 by SuperMartijn642
+ */
+public class ScreenParts {
+
+    public static final int TEXT = 0xffe6edf8;
+    public static final int DIM = 0xff98a3b8;
+    public static final int GOLD = 0xffffbf45;
+    public static final int GREEN = 0xff7be383;
+    public static final int LIGHT = 0xff93dbff;
+    public static final int WARNING = 0xffff8a80;
+    public static final int FAINT = 0xff5f687a;
+
+    /**
+     * Order of the colors in the color popup
+     */
+    public static final DyeColor[] COLORS = {
+        DyeColor.WHITE, DyeColor.LIGHT_GRAY, DyeColor.GRAY, DyeColor.BLACK, DyeColor.BROWN, DyeColor.RED, DyeColor.ORANGE, DyeColor.YELLOW,
+        DyeColor.LIME, DyeColor.GREEN, DyeColor.CYAN, DyeColor.LIGHT_BLUE, DyeColor.BLUE, DyeColor.PURPLE, DyeColor.MAGENTA, DyeColor.PINK
+    };
+
+    private static final int VEIN_WIDTH = 135, VEIN_HEIGHT = 100;
+    private static final int VEIN_NEAR_LENGTH = 28;
+
+    private static final Map<String,ResourceLocation> SPRITES = new HashMap<>();
+    private static final Map<DyeColor,ResourceLocation> NEW_SURFACES = new EnumMap<>(DyeColor.class);
+    private static final Map<DyeColor,ResourceLocation> CLASSIC_SURFACES = new EnumMap<>(DyeColor.class);
+
+    static{
+        for(DyeColor color : DyeColor.values()){
+            NEW_SURFACES.put(color, ResourceLocation.fromNamespaceAndPath("wormhole", "portal/new/portal_" + color.getSerializedName()));
+            CLASSIC_SURFACES.put(color, ResourceLocation.fromNamespaceAndPath("wormhole", "portal/portal_" + color.getSerializedName()));
+        }
+    }
+
+    /**
+     * @return the names of all sprites which should be added to the gui atlas
+     */
+    public static List<String> getSpriteNames(){
+        List<String> names = new ArrayList<>();
+        addAll(names, "window", "title", "inset", "plate", "popup", "slot", "clamp_top", "drop_marker", "scroll_track", "swatch_26_mark");
+        addStates(names, "tab", "", "_hovered", "_selected");
+        for(String color : new String[]{"blue", "red", "steel"})
+            addStates(names, "button_" + color, "", "_hovered", "_disabled");
+        for(String side : new String[]{"left", "middle", "right"})
+            addStates(names, "choice_" + side, "", "_hovered", "_selected");
+        addStates(names, "choice_box", "_on", "_on_hovered", "_off", "_off_hovered");
+        addStates(names, "switch", "_on", "_on_hovered", "_off", "_off_hovered");
+        addStates(names, "dropdown", "", "_hovered", "_open");
+        addStates(names, "field", "", "_focused", "_error", "_disabled");
+        addStates(names, "row", "", "_hovered", "_selected", "_empty", "_removed", "_dragged");
+        addStates(names, "scroll_thumb", "", "_hovered");
+        for(int size : new int[]{11, 13, 14, 26})
+            addStates(names, "swatch_" + size, "", "_hovered", "_selected", "_random");
+        for(int height : new int[]{7, 9, 11})
+            addStates(names, "bar_" + height, "_empty", "_filled");
+        addStates(names, "bar_7", "_fuel_empty", "_coal", "_ender");
+        addStates(names, "lamp", "_green", "_off", "_blue", "_red");
+        addStates(names, "dimension", "_overworld", "_nether", "_end", "_modded");
+        addStates(names, "icon", "_bin", "_bolt", "_check", "_down", "_find", "_go", "_grip", "_link", "_pen", "_pin", "_plus", "_redstone", "_ring", "_undo", "_warning");
+        for(String ornament : new String[]{"lens", "slot_h", "slot_v", "vein_h", "vein_v", "vein_near_left", "vein_near_right", "vein_near_top", "vein_near_bottom"})
+            addStates(names, ornament, "_on", "_off");
+        return names;
+    }
+
+    private static void addAll(List<String> names, String... parts){
+        names.addAll(List.of(parts));
+    }
+
+    private static void addStates(List<String> names, String part, String... states){
+        for(String state : states)
+            names.add(part + state);
+    }
+
+    public static void sprite(GuiGraphicsHelper graphics, String part, float x, float y, float width, float height){
+        graphics.submitSprite(getSprite(part), x, y, width, height);
+    }
+
+    private static ResourceLocation getSprite(String part){
+        return SPRITES.computeIfAbsent(part, name -> ResourceLocation.fromNamespaceAndPath("wormhole", "gui/parts/" + name));
+    }
+
+    /**
+     * @param lit whether the lights in the window are on
+     */
+    public static void window(GuiGraphicsHelper graphics, int x, int y, int width, int height, boolean lit){
+        sprite(graphics, "window", x, y, width, height);
+
+        String state = lit ? "_on" : "_off";
+        int right = x + width, bottom = y + height;
+        // Lines along the edges, smaller windows show a part of them
+        int veinWidth = Math.min(VEIN_WIDTH, width - 42), veinHeight = Math.min(VEIN_HEIGHT, height - 42);
+        float veinU = (float)veinWidth / VEIN_WIDTH, veinV = (float)veinHeight / VEIN_HEIGHT;
+        for(int veinY : new int[]{y + 6, bottom - 7}){
+            graphics.submitSprite(getSprite("vein_h" + state), x + 21, veinY, veinWidth, 1, p -> p.uv(0, 0, veinU, 1));
+            graphics.submitSprite(getSprite("vein_h" + state), right - 21 - veinWidth, veinY, veinWidth, 1, p -> p.uv(1 - veinU, 0, veinU, 1));
+        }
+        for(int veinX : new int[]{x + 6, right - 7}){
+            graphics.submitSprite(getSprite("vein_v" + state), veinX, y + 21, 1, veinHeight, p -> p.uv(0, 0, 1, veinV));
+            graphics.submitSprite(getSprite("vein_v" + state), veinX, bottom - 21 - veinHeight, 1, veinHeight, p -> p.uv(0, 1 - veinV, 1, veinV));
+        }
+        for(int veinY : new int[]{y + 6, bottom - 7}){
+            sprite(graphics, "vein_near_left" + state, x + 21, veinY, VEIN_NEAR_LENGTH, 1);
+            sprite(graphics, "vein_near_right" + state, right - 21 - VEIN_NEAR_LENGTH, veinY, VEIN_NEAR_LENGTH, 1);
+        }
+        for(int veinX : new int[]{x + 6, right - 7}){
+            sprite(graphics, "vein_near_top" + state, veinX, y + 21, 1, VEIN_NEAR_LENGTH);
+            sprite(graphics, "vein_near_bottom" + state, veinX, bottom - 21 - VEIN_NEAR_LENGTH, 1, VEIN_NEAR_LENGTH);
+        }
+        // Corners
+        for(int cornerY : new int[]{0, 1}){
+            for(int cornerX : new int[]{0, 1}){
+                sprite(graphics, "slot_h" + state, cornerX == 0 ? x + 14 : right - 14 - 4, cornerY == 0 ? y + 5 : bottom - 5 - 3, 4, 3);
+                sprite(graphics, "slot_v" + state, cornerX == 0 ? x + 5 : right - 5 - 3, cornerY == 0 ? y + 14 : bottom - 14 - 4, 3, 4);
+                sprite(graphics, "lens" + state, cornerX == 0 ? x + 3 : right - 3 - 7, cornerY == 0 ? y + 3 : bottom - 3 - 7, 7, 7);
+            }
+        }
+        sprite(graphics, "clamp_top", x + (width - 38) / 2, y, 38, 9);
+        sprite(graphics, "clamp_top", x + (width - 38) / 2, bottom - 9, 38, 9);
+    }
+
+    /**
+     * Draws the title bar of a window.
+     * @param maxTextWidth space there is for the title
+     * @return the x-coordinate where the title's text ends
+     */
+    public static int title(GuiGraphicsHelper graphics, int windowX, int windowY, int windowWidth, Component title, int maxTextWidth){
+        sprite(graphics, "title", windowX + 10, windowY + 9, windowWidth - 20, 15);
+        text(graphics, title, windowX + 16, windowY + 13, TEXT, maxTextWidth);
+        return windowX + 16 + Math.min(maxTextWidth, width(title));
+    }
+
+    public static void icon(GuiGraphicsHelper graphics, String icon, float x, float y, int color){
+        graphics.submitSprite(getSprite("icon_" + icon), x, y, 7, 7, p -> p.color(color));
+    }
+
+    public static void lamp(GuiGraphicsHelper graphics, String color, float x, float y){
+        sprite(graphics, "lamp_" + color, x, y, 5, 5);
+    }
+
+    public static void dimension(GuiGraphicsHelper graphics, ResourceKey<Level> dimension, float x, float y){
+        String name = dimension == Level.OVERWORLD ? "overworld" : dimension == Level.NETHER ? "nether" : dimension == Level.END ? "end" : "modded";
+        sprite(graphics, "dimension_" + name, x, y, 8, 8);
+    }
+
+    /**
+     * Draws a bar for energy.
+     * @param filled part of the bar which is filled, between 0 and 1
+     */
+    public static void bar(GuiGraphicsHelper graphics, int x, int y, int width, int height, float filled){
+        bar(graphics, "bar_" + height + "_empty", "bar_" + height + "_filled", x, y, width, height, filled);
+    }
+
+    /**
+     * Draws a bar for how much of the fuel is left.
+     * @param fuel   either "coal" or "ender"
+     * @param filled part of the bar which is filled, between 0 and 1
+     */
+    public static void fuelBar(GuiGraphicsHelper graphics, String fuel, int x, int y, int width, float filled){
+        bar(graphics, "bar_7_fuel_empty", "bar_7_" + fuel, x, y, width, 7, filled);
+    }
+
+    private static void bar(GuiGraphicsHelper graphics, String emptySprite, String filledSprite, int x, int y, int width, int height, float filled){
+        sprite(graphics, emptySprite, x, y, width, height);
+        if(filled <= 0)
+            return;
+        graphics.pushScissor(x, y, 1 + Math.max(1, Math.round((width - 2) * Math.min(1, filled))), height);
+        sprite(graphics, filledSprite, x, y, width, height);
+        graphics.popScissor();
+    }
+
+    /**
+     * Draws the surface of a portal in a frame.
+     * @param size  size of the frame, one of 11, 13, 14, 26
+     * @param color color of the portal, {@code null} for random
+     * @param state one of "", "_hovered", "_selected"
+     */
+    public static void swatch(GuiGraphicsHelper graphics, int x, int y, int size, DyeColor color, String state){
+        swatch(graphics, x, y, size, color, PortalSurface.NEW, state);
+    }
+
+    public static void swatch(GuiGraphicsHelper graphics, int x, int y, int size, DyeColor color, PortalSurface portalSurface, String state){
+        int inner = size - 2;
+        if(color == null)
+            sprite(graphics, "swatch_" + size + "_random", x + 1, y + 1, inner, inner);
+        else{
+            TextureAtlasSprite surface = getSurface(color, portalSurface);
+            for(int offsetX = 0; offsetX < inner; offsetX += 16){
+                for(int offsetY = 0; offsetY < inner; offsetY += 16){
+                    int width = Math.min(16, inner - offsetX), height = Math.min(16, inner - offsetY);
+                    // Small swatches show the center of the surface
+                    float u = inner < 16 ? (16 - inner) / 2 / 16f : 0;
+                    // Surfaces are see-through, drawing them twice keeps the color clear on dark backgrounds
+                    for(int i = 0; i < 2; i++)
+                        graphics.submitSprite(surface, x + 1 + offsetX, y + 1 + offsetY, width, height, p -> p.uv(u, u, width / 16f, height / 16f));
+                }
+            }
+        }
+        sprite(graphics, "swatch_" + size + state, x, y, size, size);
+    }
+
+    /**
+     * @param color color of the portal, {@code null} for random
+     */
+    public static TextureAtlasSprite getSurface(DyeColor color, PortalSurface surface){
+        return ClientUtils.getMinecraft().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS)
+            .getSprite((surface == PortalSurface.NEW ? NEW_SURFACES : CLASSIC_SURFACES).get(color == null ? DyeColor.WHITE : color));
+    }
+
+    public static void text(GuiGraphicsHelper graphics, FormattedText text, float x, float y, int color){
+        graphics.submitText(text, x, y, p -> p.color(color).shadow());
+    }
+
+    /**
+     * Draws text which ends in dots when it is wider than the given width.
+     */
+    public static void text(GuiGraphicsHelper graphics, FormattedText text, float x, float y, int color, int maxWidth){
+        if(ClientUtils.getFontRenderer().width(text) <= maxWidth)
+            text(graphics, text, x, y, color);
+        else
+            graphics.submitText(text, x, y, p -> p.color(color).shadow().cutoffWithDots(maxWidth));
+    }
+
+    public static void textRight(GuiGraphicsHelper graphics, FormattedText text, float right, float y, int color){
+        text(graphics, text, right - ClientUtils.getFontRenderer().width(text), y, color);
+    }
+
+    public static void textCentered(GuiGraphicsHelper graphics, FormattedText text, float center, float y, int color){
+        text(graphics, text, center - ClientUtils.getFontRenderer().width(text) / 2, y, color);
+    }
+
+    public static int width(FormattedText text){
+        return ClientUtils.getFontRenderer().width(text);
+    }
+
+    /**
+     * Renders tooltips relative to the screen rather than the window, since they only stay inside the screen that way.
+     * @param renderer renders the tooltips for the given mouse position
+     */
+    public static void tooltips(WidgetRenderContext context, GuiGraphicsHelper graphics, int mouseX, int mouseY, BiConsumer<Integer,Integer> renderer){
+        int offsetX = context.windowWidgetXOffset(), offsetY = context.windowWidgetYOffset();
+        graphics.poseStack().pushMatrix();
+        graphics.poseStack().translate(-offsetX, -offsetY);
+        renderer.accept(mouseX + offsetX, mouseY + offsetY);
+        graphics.poseStack().popMatrix();
+    }
+
+    /**
+     * @return the lines of the text when it is split to fit in the given width
+     */
+    public static List<Component> wrap(Component text, int maxWidth){
+        List<Component> lines = new ArrayList<>();
+        for(FormattedText line : ClientUtils.getFontRenderer().getSplitter().splitLines(text, maxWidth, Style.EMPTY))
+            lines.add(Component.literal(line.getString()).withStyle(text.getStyle()));
+        return lines;
+    }
+
+    /**
+     * @return coordinates like "12, 64, 230"
+     */
+    public static Component position(int x, int y, int z){
+        return TextComponents.translation("wormhole.screen.position", x, y, z).get();
+    }
+
+    /**
+     * @return coordinates and direction like "12, 64, 230 facing north"
+     */
+    public static Component location(int x, int y, int z, float yaw){
+        return TextComponents.translation("wormhole.screen.location", x, y, z, TextComponents.translation("wormhole.direction." + Direction.fromYRot(yaw).getSerializedName()).get()).get();
+    }
+
+    /**
+     * @return the energy with its unit, or without it when that doesn't fit in the given width
+     */
+    public static Component energy(int energy, int maxWidth){
+        Component text = Component.literal(EnergyFormat.formatEnergyWithUnit(energy));
+        return width(text) <= maxWidth ? text : Component.literal(EnergyFormat.formatEnergy(energy));
+    }
+
+    /**
+     * @return the number of targets like "3 / 5 targets", or just "3 / 5" when that doesn't fit in the given width
+     */
+    public static Component targetCount(int targets, int capacity, int maxWidth){
+        Component text = TextComponents.translation("wormhole.screen.target_count", targets, capacity).get();
+        return width(text) <= maxWidth ? text : Component.literal(targets + " / " + capacity);
+    }
+
+    /**
+     * @return the stored energy and capacity, or just the stored energy when both don't fit in the given width
+     */
+    public static Component storedEnergy(int energy, int capacity, int maxWidth){
+        Component text = Component.literal(EnergyFormat.formatCapacityWithUnit(energy, capacity));
+        return width(text) <= maxWidth ? text : Component.literal(EnergyFormat.formatEnergyWithUnit(energy));
+    }
+}
