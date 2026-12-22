@@ -64,7 +64,8 @@ public class EnergyCellBlockEntity extends PortalGroupBlockEntity implements IEn
                 EnergyStorage storage = EnergyStorage.SIDED.find(this.level, this.worldPosition.relative(direction), direction.getOpposite());
                 if(storage != null && storage.supportsInsertion()){
                     try(Transaction transaction = Transaction.openOuter()){
-                        storage.insert(this.getMaxEnergyStored(true), transaction);
+                        storage.insert(this.getMaxEnergyStored(false), transaction);
+                        transaction.commit();
                     }
                 }
             }
@@ -84,7 +85,7 @@ public class EnergyCellBlockEntity extends PortalGroupBlockEntity implements IEn
 
         @Override
         protected void onFinalCommit(){
-            EnergyCellBlockEntity.this.dataChanged();
+            EnergyCellBlockEntity.this.energyChanged();
         }
     };
     public final EnergyStorage energyHandler = new EnergyCellEnergyStorageWrapper(this);
@@ -101,9 +102,9 @@ public class EnergyCellBlockEntity extends PortalGroupBlockEntity implements IEn
     @Override
     public void update(){
         super.update();
-        // Update block state
+        // Update block state, only on the server as clients don't get the energy while the cell is part of a portal
         this.ticks++;
-        if(this.ticks >= 40){
+        if(!this.level.isClientSide() && this.ticks >= 40){
             int maxEnergy = this.getMaxEnergyStored(true);
             int fillLevel = maxEnergy > 0 ? (int)Math.ceil((double)this.getEnergyStored(true) / maxEnergy * 15) : 0;
             if(this.getBlockState().getValue(EnergyCellBlock.ENERGY_LEVEL) != fillLevel){
@@ -118,7 +119,7 @@ public class EnergyCellBlockEntity extends PortalGroupBlockEntity implements IEn
         if(!fromGroup && this.hasGroup())
             return this.getGroup().receiveEnergy(maxReceive, transaction);
 
-        int absorb = Math.min(this.getMaxEnergyStored(true) - this.energy, maxReceive);
+        int absorb = Math.max(0, Math.min(this.getMaxEnergyStored(true) - this.energy, maxReceive));
         if(absorb > 0){
             this.snapshotParticipant.updateSnapshots(transaction);
             this.energy += absorb;
@@ -136,7 +137,7 @@ public class EnergyCellBlockEntity extends PortalGroupBlockEntity implements IEn
                 this.snapshotParticipant.updateSnapshots(transaction);
             this.energy -= drain;
             if(transaction == null)
-                this.dataChanged();
+                this.energyChanged();
         }
         return drain;
     }

@@ -7,41 +7,37 @@ import com.supermartijn642.core.gui.widget.WidgetRenderContext;
 import com.supermartijn642.core.gui.widget.premade.AbstractButtonWidget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
+ * Shows the stored energy as a bar with the amount below it. Clicking it switches between energy units.
+ * <p>
  * Created 11/17/2020 by SuperMartijn642
  */
 public class EnergyBarWidget extends AbstractButtonWidget {
 
-    public static final Identifier BARS = Identifier.fromNamespaceAndPath("wormhole", "gui/energy_bars");
-
+    private final int barHeight;
     private final Supplier<Integer> energy, capacity;
 
-    public EnergyBarWidget(int x, int y, int width, int height, Supplier<Integer> energy, Supplier<Integer> capacity){
+    public EnergyBarWidget(int x, int y, int width, int barHeight, int height, Supplier<Integer> energy, Supplier<Integer> capacity){
         super(x, y, width, height, () -> EnergyFormat.cycleEnergyType(!Minecraft.getInstance().hasShiftDown()));
+        this.barHeight = barHeight;
         this.energy = energy;
         this.capacity = capacity;
     }
 
     @Override
     public void render(WidgetRenderContext context, GuiGraphicsHelper graphics, int mouseX, int mouseY){
-        graphics.submitSprite(BARS, this.x, this.y, this.width, this.height, p -> p.uv(this.isFocused() ? 1 / 11f : 0, 0, 1 / 11f, 1));
-        int energy = this.energy.get();
-        int capacity = this.capacity.get();
-        float percentage = capacity == 0 ? 1 : Math.max(Math.min(energy / (float)capacity, 1), 0);
-        if(percentage != 0)
-            graphics.submitSprite(BARS, this.x, this.y + this.height * (1 - percentage), this.width, this.height * percentage, p -> p.uv(3 / 11f, 1 - percentage, 1 / 11f, percentage));
+        int energy = this.energy.get(), capacity = this.capacity.get();
+        ScreenParts.bar(graphics, this.x, this.y, this.width, this.barHeight, capacity <= 0 ? 0 : (float)energy / capacity);
+        ScreenParts.text(graphics, ScreenParts.storedEnergy(energy, capacity, this.width), this.x, this.y + this.height - 9, ScreenParts.DIM, this.width);
     }
 
     @Override
     protected void getTooltips(Consumer<Component> tooltips){
-        int energy = this.energy.get();
-        int capacity = this.capacity.get();
-        tooltips.accept(TextComponents.string(EnergyFormat.formatCapacityWithUnit(energy, capacity)).get());
+        tooltips.accept(this.getNarrationMessage());
     }
 
     @Override

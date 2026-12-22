@@ -3,13 +3,11 @@ package com.supermartijn642.wormhole.targetcell;
 import com.supermartijn642.wormhole.portal.ITargetCellEntity;
 import com.supermartijn642.wormhole.portal.PortalGroupBlockEntity;
 import com.supermartijn642.wormhole.portal.PortalTarget;
+import com.supermartijn642.wormhole.portal.TargetList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Created 11/16/2020 by SuperMartijn642
@@ -31,15 +29,12 @@ public class TargetCellBlockEntity extends PortalGroupBlockEntity implements ITa
     }
 
     public final TargetCellType type;
-    private final List<PortalTarget> targets = new ArrayList<>();
+    private final TargetList targets = new TargetList(this::getTargetCapacity);
     private int ticks = 20;
 
     public TargetCellBlockEntity(TargetCellType type, BlockPos pos, BlockState state){
         super(type.getBlockEntityType(), pos, state);
         this.type = type;
-
-        for(int i = 0; i < type.getCapacity(); i++)
-            this.targets.add(null);
     }
 
     @Override
@@ -73,35 +68,19 @@ public class TargetCellBlockEntity extends PortalGroupBlockEntity implements ITa
     }
 
     @Override
-    public List<PortalTarget> getTargets(){
-        return this.targets;
-    }
-
-    @Override
     public int getNonNullTargetCount(){
-        int count = 0;
-        for(PortalTarget target : this.targets)
-            if(target != null)
-                count++;
-        return count;
+        return this.targets.getTargetCount();
     }
 
     @Override
     protected void writeData(ValueOutput output){
         super.writeData(output);
-        ValueOutput targetsTag = output.child("targets");
-        for(int i = 0; i < this.targets.size(); i++){
-            if(this.targets.get(i) != null)
-                this.targets.get(i).write(targetsTag.child("target" + i));
-        }
+        this.targets.write(output.child("targets"));
     }
 
     @Override
     protected void readData(ValueInput input){
         super.readData(input);
-        this.targets.clear();
-        ValueInput targetsTag = input.childOrEmpty("targets");
-        for(int i = 0; i < this.getTargetCapacity(); i++)
-            this.targets.add(targetsTag.child("target" + i).map(PortalTarget::read).orElse(null));
+        this.targets.read(input.childOrEmpty("targets"));
     }
 }

@@ -1,7 +1,7 @@
 package com.supermartijn642.wormhole.energycell;
 
-import com.supermartijn642.core.block.BaseBlockEntity;
 import com.supermartijn642.wormhole.portal.IEnergyCellEntity;
+import com.supermartijn642.wormhole.portal.PortalGroupBlockEntity;
 import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
@@ -31,13 +31,13 @@ public class EnergyCellEnergyStorageWrapper extends SnapshotParticipant<Integer>
     @Override
     public long insert(long amount, TransactionContext transaction){
         StoragePreconditions.notNegative(amount);
-        return this.entity.receiveEnergy((int)amount, false, transaction);
+        return this.entity.receiveEnergy((int)Math.min(amount, Integer.MAX_VALUE), false, transaction);
     }
 
     @Override
     public long extract(long amount, TransactionContext transaction){
         StoragePreconditions.notNegative(amount);
-        return this.entity.extractEnergy((int)amount, false, transaction);
+        return this.entity.extractEnergy((int)Math.min(amount, Integer.MAX_VALUE), false, transaction);
     }
 
     @Override
@@ -52,7 +52,7 @@ public class EnergyCellEnergyStorageWrapper extends SnapshotParticipant<Integer>
 
     @Override
     protected void onFinalCommit(){
-        if(this.entity instanceof BaseBlockEntity)
-            ((BaseBlockEntity)this.entity).dataChanged();
+        if(this.entity instanceof PortalGroupBlockEntity)
+            ((PortalGroupBlockEntity)this.entity).energyChanged();
     }
 }
