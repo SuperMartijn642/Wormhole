@@ -31,6 +31,6 @@ public class ServerLevelMixin {
     private void constructor(MinecraftServer minecraftServer, Executor executor, LevelStorageSource.LevelStorageAccess levelStorageAccess, ServerLevelData serverLevelData, ResourceKey<Level> resourceKey, LevelStem levelStem, boolean bl, long l, List<CustomSpawner> list, boolean bl2, CallbackInfo ci){
         //noinspection DataFlowIssue
         ServerLevel level = (ServerLevel)(Object)this;
-        PortalGroupCapabilitySaveData.init(level, PortalGroupCapability.get(level));
+        PortalGroupCapabilitySaveData.init(level, levelStorageAccess, PortalGroupCapability.get(level));
     }
 }
