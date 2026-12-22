@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Quaternion;
+import com.mojang.math.Matrix4f;
 import com.mojang.math.Vector3f;
 import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.render.RenderUtils;
@@ -35,9 +35,11 @@ import java.util.List;
  */
 public class PortalRendererHelper {
 
-    private static final int ROTATE_TIME = 20000;
-
-    public static void drawPortal(PoseStack poseStack, PortalShape shape, float x, float y, float width, float height){ // TODO fix transparency
+    /**
+     * @param pitch rotation around the horizontal axis in radians
+     * @param yaw   rotation around the vertical axis in radians
+     */
+    public static void drawPortal(PoseStack poseStack, PortalShape shape, float x, float y, float width, float height, float pitch, float yaw){ // TODO fix transparency
         Level level = ClientUtils.getWorld();
         float scale = Math.min(width, height) / ((float)shape.span + 1);
         Vector3f center = new Vector3f(
@@ -48,12 +50,16 @@ public class PortalRendererHelper {
 
         poseStack.pushPose();
         poseStack.translate(x + width / 2, y + height / 2, 350);
-        poseStack.scale(scale, -scale, scale);
+        // Flip only the positions, the light for items in screens expects the normals to not be flipped
+        poseStack.mulPoseMatrix(Matrix4f.createScaleMatrix(1, -1, 1));
+        poseStack.scale(scale, scale, scale);
         MultiBufferSource.BufferSource bufferSource = RenderUtils.getMainBufferSource();
 
-        RenderSystem.setShaderLights(Vector3f.YP, Vector3f.ZP);
+        // The same light as items in screens get, like the preview has on newer versions
+        Lighting.setupFor3DItems();
 
-        poseStack.mulPose(new Quaternion(45, (float)(System.currentTimeMillis() % ROTATE_TIME) / ROTATE_TIME * 360, 0, true));
+        poseStack.mulPose(Vector3f.XP.rotation(pitch));
+        poseStack.mulPose(Vector3f.YP.rotation(yaw));
         poseStack.translate(-center.x(), -center.y(), -center.z());
 
         for(BlockPos pos : shape.frame)
@@ -76,8 +82,6 @@ public class PortalRendererHelper {
 
         if(!(state.getBlock() instanceof EnergyCellBlock) && !(state.getBlock() instanceof TargetCellBlock) && state.getRenderShape() != RenderShape.MODEL)
             return;
-
-        BlockEntity entity = level.getBlockEntity(pos);
 
         BakedModel model = ClientUtils.getBlockRenderer().getBlockModel(state);
 

@@ -12,6 +12,7 @@ public class WormholeAPIProviders {
 
     public static void registerAPIProviders(){
         ItemStorage.SIDED.registerForBlockEntity((entity, side) -> entity.getItemCapability(), Wormhole.coal_generator_tile);
+        ItemStorage.SIDED.registerForBlockEntity((entity, side) -> entity.getItemCapability(), Wormhole.ender_generator_tile);
         if(CommonUtils.isModLoaded("team_reborn_energy"))
             RebornEnergyProviders.register();
     }
@@ -21,7 +22,9 @@ public class WormholeAPIProviders {
             EnergyStorage.SIDED.registerForBlockEntity((entity, direction) -> new EnergyHolderEnergyStorageWrapper(entity), Wormhole.stabilizer_tile);
             EnergyStorage.SIDED.registerForBlockEntity((entity, direction) -> new EnergyHolderEnergyStorageWrapper(entity), Wormhole.basic_energy_cell_tile);
             EnergyStorage.SIDED.registerForBlockEntity((entity, direction) -> new EnergyHolderEnergyStorageWrapper(entity), Wormhole.advanced_energy_cell_tile);
+            EnergyStorage.SIDED.registerForBlockEntity((entity, direction) -> new EnergyHolderEnergyStorageWrapper(entity), Wormhole.creative_energy_cell_tile);
             EnergyStorage.SIDED.registerForBlockEntity((entity, direction) -> new EnergyHolderEnergyStorageWrapper(entity), Wormhole.coal_generator_tile);
+            EnergyStorage.SIDED.registerForBlockEntity((entity, direction) -> new EnergyHolderEnergyStorageWrapper(entity), Wormhole.ender_generator_tile);
         }
     }
 }
