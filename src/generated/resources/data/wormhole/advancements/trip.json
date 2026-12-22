@@ -1,0 +1,28 @@
+{
+  "parent": "wormhole:portal",
+  "display": {
+    "icon": {
+      "item": "wormhole:target_device"
+    },
+    "title": {
+      "translate": "wormhole.advancement.trip.title"
+    },
+    "description": {
+      "translate": "wormhole.advancement.trip.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}
