@@ -22,11 +22,13 @@ public class PortalTargetSelectColorButton extends AbstractButtonWidget {
     public static final ResourceLocation RANDOM_COLOR_PORTAL = ResourceLocation.fromNamespaceAndPath("wormhole", "gui/random_color_portal");
 
     private final DyeColor color;
+    private final ResourceLocation sprite;
     private final Supplier<DyeColor> targetColor;
 
     public PortalTargetSelectColorButton(int x, int y, PortalTargetColorScreen screen, DyeColor color){
         super(x, y, 36, 36, () -> Wormhole.CHANNEL.sendToServer(new PortalColorTargetPacket(screen.getPortalGroup(), screen.targetIndex, color)));
         this.color = color;
+        this.sprite = color == null ? RANDOM_COLOR_PORTAL : ResourceLocation.fromNamespaceAndPath("wormhole", "portal/portal_" + color.getName());
         this.targetColor = () -> {
             PortalTarget target = screen.getPortalGroup().getTarget(screen.targetIndex);
             return target == null ? null : target.color;
@@ -36,8 +38,7 @@ public class PortalTargetSelectColorButton extends AbstractButtonWidget {
     @Override
     public void render(WidgetRenderContext context, GuiGraphicsHelper graphics, int mouseX, int mouseY){
         graphics.submitSprite(BUTTON_OUTLINE, this.x, this.y, this.width, this.height, p -> p.uv(0, this.targetColor.get() == this.color ? 2 / 3f : this.isFocused() ? 1 / 3f : 0, 1, 1 / 3f));
-        ResourceLocation texture = this.color == null ? RANDOM_COLOR_PORTAL : ResourceLocation.fromNamespaceAndPath("wormhole", "textures/portal/portal_" + this.color.getName() + ".png");
-        graphics.submitSprite(texture, this.x + 2, this.y + 2, this.width - 4, this.height - 4, p -> p.uv(0, 0, 1, 16 / 512f));
+        graphics.submitSprite(this.sprite, this.x + 2, this.y + 2, this.width - 4, this.height - 4);
     }
 
     @Override
