@@ -1,0 +1,35 @@
+{
+  "parent": "wormhole:trip",
+  "display": {
+    "icon": {
+      "item": "wormhole:dimensional_core"
+    },
+    "title": {
+      "translate": "wormhole.advancement.dimensional_core.title"
+    },
+    "description": {
+      "translate": "wormhole.advancement.dimensional_core.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_dimensional_core": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "wormhole:dimensional_core"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_dimensional_core"
+    ]
+  ]
+}

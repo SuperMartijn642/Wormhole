@@ -3,21 +3,25 @@ package com.supermartijn642.wormhole.portal.packets;
 import com.supermartijn642.core.network.PacketContext;
 import com.supermartijn642.wormhole.packet.PortalGroupPacket;
 import com.supermartijn642.wormhole.portal.PortalGroup;
-import com.supermartijn642.wormhole.portal.PortalTarget;
 import net.minecraft.item.DyeColor;
 import net.minecraft.network.PacketBuffer;
+
+import java.util.UUID;
 
 /**
  * Created 11/15/2020 by SuperMartijn642
  */
 public class PortalColorTargetPacket extends PortalGroupPacket {
 
-    private int targetIndex;
+    private UUID target;
     private DyeColor color;
 
-    public PortalColorTargetPacket(PortalGroup group, int targetIndex, DyeColor color){
+    /**
+     * @param color the new color, {@code null} for random
+     */
+    public PortalColorTargetPacket(PortalGroup group, UUID target, DyeColor color){
         super(group);
-        this.targetIndex = targetIndex;
+        this.target = target;
         this.color = color;
     }
 
@@ -27,24 +31,22 @@ public class PortalColorTargetPacket extends PortalGroupPacket {
     @Override
     public void write(PacketBuffer buffer){
         super.write(buffer);
-        buffer.writeInt(this.targetIndex);
+        buffer.writeUUID(this.target);
         buffer.writeInt(this.color == null ? -1 : this.color.getId());
     }
 
     @Override
     public void read(PacketBuffer buffer){
         super.read(buffer);
-        this.targetIndex = buffer.readInt();
+        this.target = buffer.readUUID();
         int color = buffer.readInt();
-        this.color = color == -1 ? null : DyeColor.byId(color);
+        this.color = color < 0 ? null : DyeColor.byId(color);
     }
 
     @Override
     protected void handle(PortalGroup group, PacketContext context){
-        PortalTarget target = group.getTarget(this.targetIndex);
-        if(target == null)
-            return;
-        target.color = this.color;
-        group.setTarget(this.targetIndex, target);
+        int index = group.getTargetIndex(this.target);
+        if(index >= 0)
+            group.setTarget(index, group.getTarget(index).withColor(this.color));
     }
 }

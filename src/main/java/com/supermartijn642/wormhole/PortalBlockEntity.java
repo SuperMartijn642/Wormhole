@@ -29,10 +29,8 @@ public class PortalBlockEntity extends PortalGroupBlockEntity {
             if(this.hasGroup() && this.getGroup().getActiveTarget() != null){
                 PortalGroup group = this.getGroup();
                 PortalTarget target = group.getTarget(group.getActiveTargetIndex());
-                if(target != null){
-                    target.color = color;
-                    group.setTarget(group.getActiveTargetIndex(), target);
-                }
+                if(target != null)
+                    group.setTarget(group.getActiveTargetIndex(), target.withColor(color));
             }
             return true;
         }
@@ -41,7 +39,8 @@ public class PortalBlockEntity extends PortalGroupBlockEntity {
 
     @Override
     public void onBreak(){
-        if(this.hasGroup())
+        // A portal which is closing removes its portal blocks itself
+        if(this.hasGroup() && this.getGroup().isActive())
             this.getGroup().deactivate();
     }
 }

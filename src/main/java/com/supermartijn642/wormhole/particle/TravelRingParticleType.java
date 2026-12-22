@@ -1,0 +1,97 @@
+package com.supermartijn642.wormhole.particle;
+
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.particles.IParticleData;
+import net.minecraft.particles.ParticleType;
+import net.minecraft.util.registry.Registry;
+
+import java.util.Locale;
+
+/**
+ * Created 22/12/2026 by SuperMartijn642
+ */
+public class TravelRingParticleType extends ParticleType<TravelRingParticleType.Options> {
+
+    private static final IParticleData.IDeserializer<Options> DESERIALIZER = new IParticleData.IDeserializer<Options>() {
+        @Override
+        public Options fromCommand(ParticleType<Options> type, StringReader reader) throws CommandSyntaxException {
+            reader.expect(' ');
+            int color = reader.readInt();
+            reader.expect(' ');
+            double width = reader.readDouble();
+            reader.expect(' ');
+            double height = reader.readDouble();
+            reader.expect(' ');
+            int delay = reader.readInt();
+            return ((TravelRingParticleType)type).create(color, width, height, delay);
+        }
+
+        @Override
+        public Options fromNetwork(ParticleType<Options> type, PacketBuffer buffer){
+            return ((TravelRingParticleType)type).create(buffer.readInt(), buffer.readDouble(), buffer.readDouble(), buffer.readVarInt());
+        }
+    };
+
+    public TravelRingParticleType(){
+        super(true, DESERIALIZER);
+    }
+
+    /**
+     * @param width  width of the entity the ring moves along
+     * @param height height of the entity, negative if the ring should move down instead of up
+     * @param delay  number of ticks before the ring appears
+     */
+    public Options create(int color, double width, double height, int delay){
+        return new Options(color, width, height, delay);
+    }
+
+    public class Options implements IParticleData {
+
+        private final int color;
+        private final double width, height;
+        private final int delay;
+
+        private Options(int color, double width, double height, int delay){
+            this.color = color;
+            this.width = width;
+            this.height = height;
+            this.delay = delay;
+        }
+
+        public int color(){
+            return this.color;
+        }
+
+        public double width(){
+            return this.width;
+        }
+
+        public double height(){
+            return this.height;
+        }
+
+        public int delay(){
+            return this.delay;
+        }
+
+        @Override
+        public ParticleType<?> getType(){
+            return TravelRingParticleType.this;
+        }
+
+        @Override
+        public void writeToNetwork(PacketBuffer buffer){
+            buffer.writeInt(this.color);
+            buffer.writeDouble(this.width);
+            buffer.writeDouble(this.height);
+            buffer.writeVarInt(this.delay);
+        }
+
+        @Override
+        public String writeToString(){
+            return String.format(Locale.ROOT, "%s %d %.2f %.2f %d", Registry.PARTICLE_TYPE.getKey(TravelRingParticleType.this), this.color, this.width, this.height, this.delay);
+        }
+    }
+}

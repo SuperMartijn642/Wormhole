@@ -11,7 +11,14 @@ import com.supermartijn642.wormhole.portal.PortalShape;
 import com.supermartijn642.wormhole.targetcell.TargetCellBlock;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
-import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.Atlases;
+import net.minecraft.client.renderer.IRenderTypeBuffer;
+import net.minecraft.client.renderer.Matrix3f;
+import net.minecraft.client.renderer.Matrix4f;
+import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderTypeLookup;
+import net.minecraft.client.renderer.Vector3f;
 import net.minecraft.client.renderer.model.BakedQuad;
 import net.minecraft.client.renderer.model.IBakedModel;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -23,7 +30,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.client.model.data.EmptyModelData;
 import net.minecraftforge.client.model.data.IModelData;
-import org.lwjgl.opengl.GL11;
 
 import java.util.List;
 import java.util.Random;
@@ -33,9 +39,11 @@ import java.util.Random;
  */
 public class PortalRendererHelper {
 
-    private static final int ROTATE_TIME = 20000;
-
-    public static void drawPortal(MatrixStack poseStack, PortalShape shape, float x, float y, float width, float height){ // TODO fix transparency
+    /**
+     * @param pitch rotation around the horizontal axis in radians
+     * @param yaw   rotation around the vertical axis in radians
+     */
+    public static void drawPortal(MatrixStack poseStack, PortalShape shape, float x, float y, float width, float height, float pitch, float yaw){ // TODO fix transparency
         World level = ClientUtils.getWorld();
         float scale = Math.min(width, height) / ((float)shape.span + 1);
         Vector3f center = new Vector3f(
@@ -46,20 +54,24 @@ public class PortalRendererHelper {
 
         poseStack.pushPose();
         poseStack.translate(x + width / 2, y + height / 2, 350);
-        poseStack.scale(scale, -scale, scale);
+        // Flip the positions and the normals, the light for items in screens expects both to be flipped on this version.
+        // Scaling the matrix stack by a negative number would break the normals
+        poseStack.last().pose().multiply(Matrix4f.createScaleMatrix(1, -1, 1));
+        poseStack.last().normal().mul(Matrix3f.createScaleMatrix(1, -1, 1));
+        poseStack.scale(scale, scale, scale);
         IRenderTypeBuffer.Impl bufferSource = RenderUtils.getMainBufferSource();
 
-        RenderHelper.setupForFlatItems();
-        RenderSystem.pushLightingAttributes();
-        GL11.glLightfv(GL11.GL_LIGHT0, GL11.GL_DIFFUSE, new float[]{0, 0, 0, 0});
-        GL11.glLightfv(GL11.GL_LIGHT0, GL11.GL_AMBIENT, new float[]{1, 1, 1, 1});
-        GL11.glDisable(GL11.GL_LIGHT1);
+        // The same light as items in screens get, like the preview has on newer versions
+        RenderHelper.setupFor3DItems();
 
-        poseStack.mulPose(new Quaternion(45, (float)(System.currentTimeMillis() % ROTATE_TIME) / ROTATE_TIME * 360, 0, true));
+        poseStack.mulPose(Vector3f.XP.rotation(pitch));
+        poseStack.mulPose(Vector3f.YP.rotation(yaw));
         poseStack.translate(-center.x(), -center.y(), -center.z());
 
         for(BlockPos pos : shape.frame)
             renderBlock(level, pos, poseStack, bufferSource, true);
+        // The culled translucent type has no buffer of its own on this version, so draw the frame before the surface
+        bufferSource.endBatch();
         for(BlockPos pos : shape.area){
             if(!level.isEmptyBlock(pos)){
                 renderBlock(level, pos, poseStack, bufferSource, level.getBlockState(pos).getBlock() instanceof PortalBlock);
@@ -68,15 +80,12 @@ public class PortalRendererHelper {
         }
 
         bufferSource.endBatch();
-        RenderSystem.popAttributes();
         poseStack.popPose();
         RenderSystem.enableDepthTest();
-        RenderHelper.setupFor3DItems();
     }
 
     private static void renderBlock(World level, BlockPos pos, MatrixStack poseStack, IRenderTypeBuffer bufferSource, boolean valid){
         BlockState state = level.getBlockState(pos);
-
         if(!(state.getBlock() instanceof EnergyCellBlock) && !(state.getBlock() instanceof TargetCellBlock) && state.getRenderShape() != BlockRenderType.MODEL)
             return;
 
@@ -87,24 +96,20 @@ public class PortalRendererHelper {
         modelData = model.getModelData(level, pos, state, modelData);
 
         poseStack.pushPose();
-        poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
+        // Block entities are rendered from half a block before their position, the blocks have to line up with them
+        poseStack.translate(pos.getX() - 0.5, pos.getY() - 0.5, pos.getZ() - 0.5);
 
-        translateAndRenderModel(state, poseStack, bufferSource, 15728880, OverlayTexture.NO_OVERLAY, model, modelData, valid);
-
-        poseStack.popPose();
-    }
-
-    private static void translateAndRenderModel(BlockState state, MatrixStack poseStack, IRenderTypeBuffer bufferSource, int combinedLight, int combinedOverlay, IBakedModel model, IModelData modelData, boolean valid){
-        poseStack.pushPose();
-
-        poseStack.translate(-0.5D, -0.5D, -0.5D);
+        // The chunk render types aren't shaded, their entity counterparts are
         RenderType renderType = RenderTypeLookup.getRenderType(state);
-        renderModel(model, state, combinedLight, combinedOverlay, poseStack, bufferSource.getBuffer(renderType), modelData, renderType, valid);
+        // Without culling the back faces of the portal blocks show through
+        if(renderType == Atlases.translucentBlockSheet())
+            renderType = Atlases.translucentCullBlockSheet();
+        renderModel(model, state, 15728880, OverlayTexture.NO_OVERLAY, poseStack, bufferSource.getBuffer(renderType), modelData, valid);
 
         poseStack.popPose();
     }
 
-    private static void renderModel(IBakedModel model, BlockState state, int combinedLight, int combinedOverlay, MatrixStack poseStack, IVertexBuilder buffer, IModelData modelData, RenderType renderType, boolean valid){
+    private static void renderModel(IBakedModel model, BlockState state, int combinedLight, int combinedOverlay, MatrixStack poseStack, IVertexBuilder buffer, IModelData modelData, boolean valid){
         Random random = new Random();
 
         for(Direction direction : Direction.values()){
@@ -125,18 +130,18 @@ public class PortalRendererHelper {
 
     private static void renderBlockEntity(World level, BlockPos pos, MatrixStack poseStack, IRenderTypeBuffer bufferSource){
         TileEntity entity = level.getBlockEntity(pos);
+        if(entity == null)
+            return;
 
-        if(entity != null){
-            TileEntityRenderer<TileEntity> entityRenderer = TileEntityRendererDispatcher.instance.getRenderer(entity);
+        TileEntityRenderer<TileEntity> renderer = TileEntityRendererDispatcher.instance.getRenderer(entity);
+        if(renderer == null)
+            return;
 
-            if(entityRenderer != null){
-                poseStack.pushPose();
-                poseStack.translate(pos.getX() - 0.5, pos.getY() - 0.5, pos.getZ() - 0.5);
+        poseStack.pushPose();
+        poseStack.translate(pos.getX() - 0.5, pos.getY() - 0.5, pos.getZ() - 0.5);
 
-                entityRenderer.render(entity, ClientUtils.getMinecraft().getFrameTime(), poseStack, bufferSource, 15728880, OverlayTexture.NO_OVERLAY);
+        renderer.render(entity, ClientUtils.getMinecraft().getFrameTime(), poseStack, bufferSource, 15728880, OverlayTexture.NO_OVERLAY);
 
-                poseStack.popPose();
-            }
-        }
+        poseStack.popPose();
     }
 }
