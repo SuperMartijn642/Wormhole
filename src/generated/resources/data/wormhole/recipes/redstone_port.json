@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "BAB",
+    " B "
+  ],
+  "key": {
+    "A": {
+      "item": "wormhole:portal_frame"
+    },
+    "B": {
+      "tag": "c:redstone_dusts"
+    },
+    "C": {
+      "item": "minecraft:comparator"
+    }
+  },
+  "result": {
+    "item": "wormhole:redstone_port"
+  }
+}

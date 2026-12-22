@@ -1,0 +1,7 @@
+{
+ "parent": "wormhole:block/ender_generator/ring_inner",
+ "textures": {
+  "ring": "wormhole:generators/ender_generator_rings_on",
+  "particle": "wormhole:generators/ender_generator_rings_on"
+ }
+}
