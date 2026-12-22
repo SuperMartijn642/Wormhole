@@ -49,6 +49,8 @@ public class CoalGeneratorBlockEntity extends GeneratorBlockEntity {
 
         @Override
         public long getCapacityAsLong(int index, ItemResource resource){
+            if(!resource.isEmpty())
+                return resource.getMaxStackSize();
             ItemStack current = CoalGeneratorBlockEntity.this.getStack();
             return current.isEmpty() ? 64 : current.getMaxStackSize();
         }
@@ -65,8 +67,10 @@ public class CoalGeneratorBlockEntity extends GeneratorBlockEntity {
             ItemStack current = CoalGeneratorBlockEntity.this.getStack();
             if(!current.isEmpty() && !resource.matches(current))
                 return 0;
+            if(!CoalGeneratorBlockEntity.this.isItemValid(resource.toStack()))
+                return 0;
 
-            int inserted = Math.min(amount, current.getMaxStackSize() - current.getCount());
+            int inserted = Math.min(amount, resource.getMaxStackSize() - current.getCount());
             if(inserted > 0){
                 this.snapshotJournal.updateSnapshots(transaction);
                 CoalGeneratorBlockEntity.this.setStack(resource.toStack(current.getCount() + inserted));
@@ -76,7 +80,17 @@ public class CoalGeneratorBlockEntity extends GeneratorBlockEntity {
 
         @Override
         public int extract(int index, ItemResource resource, int amount, TransactionContext transaction){
-            return 0;
+            TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
+            ItemStack current = CoalGeneratorBlockEntity.this.getStack();
+            if(current.isEmpty() || !resource.matches(current) || CoalGeneratorBlockEntity.this.isItemValid(current))
+                return 0;
+
+            int extracted = Math.min(amount, current.getCount());
+            if(extracted > 0){
+                this.snapshotJournal.updateSnapshots(transaction);
+                CoalGeneratorBlockEntity.this.setStack(extracted == current.getCount() ? ItemStack.EMPTY : current.copyWithCount(current.getCount() - extracted));
+            }
+            return extracted;
         }
     };
     private int burnTime = 0, totalBurnTime = 0;
