@@ -2,7 +2,6 @@ package com.supermartijn642.wormhole.portal;
 
 import com.google.common.collect.Lists;
 import com.supermartijn642.wormhole.PortalBlock;
-import com.supermartijn642.wormhole.StabilizerBlockEntity;
 import com.supermartijn642.wormhole.Wormhole;
 import com.supermartijn642.wormhole.WormholeConfig;
 import net.minecraft.core.BlockPos;
@@ -26,7 +25,7 @@ public class PortalShape {
 
     public static final Map<Direction.Axis,List<BlockPos>> DIRECT_OFFSETS = new EnumMap<>(Direction.Axis.class);
     private static final Map<Direction.Axis,List<BlockPos>> INDIRECT_OFFSETS = new EnumMap<>(Direction.Axis.class);
-    private static final Map<Direction.Axis,List<BlockPos>> ALL_OFFSETS = new EnumMap<>(Direction.Axis.class);
+    static final Map<Direction.Axis,List<BlockPos>> ALL_OFFSETS = new EnumMap<>(Direction.Axis.class);
 
     static{
         DIRECT_OFFSETS.put(Direction.Axis.X, Lists.newArrayList(BlockPos.ZERO.above(), BlockPos.ZERO.below(), BlockPos.ZERO.north(), BlockPos.ZERO.south()));
@@ -71,11 +70,8 @@ public class PortalShape {
         List<BlockPos> current = new LinkedList<>();
         current.add(start);
         List<BlockPos> done = new ArrayList<>();
-        List<BlockPos> frame = new ArrayList<>();
+        FrameParts frame = new FrameParts();
         List<BlockPos> corners = new ArrayList<>();
-        List<BlockPos> stabilizers = new ArrayList<>();
-        List<BlockPos> energyCells = new ArrayList<>();
-        List<BlockPos> targetCells = new ArrayList<>();
         while(!current.isEmpty()){
             for(BlockPos pos : current){
                 int frames = 0;
@@ -87,15 +83,8 @@ public class PortalShape {
                         if(!done.contains(offPos) && !current.contains(offPos) && !next.contains(offPos))
                             next.add(offPos);
                     }else if(entity instanceof IPortalGroupEntity && !((IPortalGroupEntity)entity).hasGroup()){
-                        if(!frame.contains(offPos)){
-                            frame.add(offPos);
-                            if(entity instanceof StabilizerBlockEntity)
-                                stabilizers.add(offPos);
-                            if(entity instanceof IEnergyCellEntity)
-                                energyCells.add(offPos);
-                            if(entity instanceof ITargetCellEntity)
-                                targetCells.add(offPos);
-                        }
+                        if(!frame.contains(offPos))
+                            frame.add(offPos, entity);
                         frames++;
                     }else
                         return null;
@@ -111,64 +100,43 @@ public class PortalShape {
             next.clear();
         }
 
-        if(WormholeConfig.requireCorners.get()){
-            if(!validateCorners(level, done, frame, corners, stabilizers, energyCells, targetCells, axis))
-                return null;
-        }else
-            collectCorners(level, done, frame, corners, stabilizers, energyCells, targetCells, axis);
-
-        if(stabilizers.size() == 0)
+        boolean hasAllCorners = collectCorners(level, done, frame, corners, axis);
+        if(!hasAllCorners && WormholeConfig.requireCorners.get())
             return null;
 
-        return new PortalShape(axis, done, frame, stabilizers, energyCells, targetCells);
+        if(frame.stabilizers.isEmpty())
+            return null;
+
+        return new PortalShape(axis, done, frame);
     }
 
-    private static void collectCorners(BlockGetter level, List<BlockPos> area, List<BlockPos> frame, List<BlockPos> corners, List<BlockPos> stabilizers, List<BlockPos> energyCells, List<BlockPos> targetCells, Direction.Axis axis){
+    /**
+     * Adds the blocks in the corners of the frame.
+     * @return whether all corners are part of the frame
+     */
+    private static boolean collectCorners(BlockGetter level, List<BlockPos> area, FrameParts frame, List<BlockPos> corners, Direction.Axis axis){
         BlockPos dir1pos = axis == Direction.Axis.Y ? BlockPos.ZERO.east() : BlockPos.ZERO.above();
         BlockPos dir1neg = axis == Direction.Axis.Y ? BlockPos.ZERO.west() : BlockPos.ZERO.below();
         BlockPos dir2pos = axis == Direction.Axis.Z ? BlockPos.ZERO.east() : BlockPos.ZERO.north();
         BlockPos dir2neg = axis == Direction.Axis.Z ? BlockPos.ZERO.west() : BlockPos.ZERO.south();
+        boolean hasAllCorners = true;
         for(BlockPos corner : corners){
-            collectCorner(level, area, frame, stabilizers, energyCells, targetCells, corner, dir1pos, dir2pos);
-            collectCorner(level, area, frame, stabilizers, energyCells, targetCells, corner, dir1pos, dir2neg);
-            collectCorner(level, area, frame, stabilizers, energyCells, targetCells, corner, dir1neg, dir2pos);
-            collectCorner(level, area, frame, stabilizers, energyCells, targetCells, corner, dir1neg, dir2neg);
+            hasAllCorners &= collectCorner(level, area, frame, corner, dir1pos, dir2pos);
+            hasAllCorners &= collectCorner(level, area, frame, corner, dir1pos, dir2neg);
+            hasAllCorners &= collectCorner(level, area, frame, corner, dir1neg, dir2pos);
+            hasAllCorners &= collectCorner(level, area, frame, corner, dir1neg, dir2neg);
         }
+        return hasAllCorners;
     }
 
-    private static boolean validateCorners(BlockGetter level, List<BlockPos> area, List<BlockPos> frame, List<BlockPos> corners, List<BlockPos> stabilizers, List<BlockPos> energyCells, List<BlockPos> targetCells, Direction.Axis axis){
-        BlockPos dir1pos = axis == Direction.Axis.Y ? BlockPos.ZERO.east() : BlockPos.ZERO.above();
-        BlockPos dir1neg = axis == Direction.Axis.Y ? BlockPos.ZERO.west() : BlockPos.ZERO.below();
-        BlockPos dir2pos = axis == Direction.Axis.Z ? BlockPos.ZERO.east() : BlockPos.ZERO.north();
-        BlockPos dir2neg = axis == Direction.Axis.Z ? BlockPos.ZERO.west() : BlockPos.ZERO.south();
-        for(BlockPos corner : corners){
-            if(!collectCorner(level, area, frame, stabilizers, energyCells, targetCells, corner, dir1pos, dir2pos))
-                return false;
-            if(!collectCorner(level, area, frame, stabilizers, energyCells, targetCells, corner, dir1pos, dir2neg))
-                return false;
-            if(!collectCorner(level, area, frame, stabilizers, energyCells, targetCells, corner, dir1neg, dir2pos))
-                return false;
-            if(!collectCorner(level, area, frame, stabilizers, energyCells, targetCells, corner, dir1neg, dir2neg))
-                return false;
-        }
-        return true;
-    }
-
-    private static boolean collectCorner(BlockGetter level, List<BlockPos> area, List<BlockPos> frame, List<BlockPos> stabilizers, List<BlockPos> energyCells, List<BlockPos> targetCells, BlockPos corner, BlockPos dir1, BlockPos dir2){
+    private static boolean collectCorner(BlockGetter level, List<BlockPos> area, FrameParts frame, BlockPos corner, BlockPos dir1, BlockPos dir2){
         if(frame.contains(corner.offset(dir1)) && frame.contains(corner.offset(dir2))){
             BlockPos pos = corner.offset(dir1).offset(dir2);
             BlockEntity entity = level.getBlockEntity(pos);
             if(entity instanceof IPortalGroupEntity ? ((IPortalGroupEntity)entity).hasGroup() : !area.contains(pos))
                 return false;
-            else if(!frame.contains(pos)){
-                frame.add(pos);
-                if(entity instanceof StabilizerBlockEntity)
-                    stabilizers.add(pos);
-                if(entity instanceof IEnergyCellEntity)
-                    energyCells.add(pos);
-                if(entity instanceof ITargetCellEntity)
-                    targetCells.add(pos);
-            }
+            else if(!frame.contains(pos))
+                frame.add(pos, entity);
         }
         return true;
     }
@@ -176,10 +144,13 @@ public class PortalShape {
     public final Direction.Axis axis;
 
     public final List<BlockPos> area = new ArrayList<>();
-    public final List<BlockPos> frame = new ArrayList<>();
-    public final List<BlockPos> stabilizers = new ArrayList<>();
-    public final List<BlockPos> energyCells = new ArrayList<>();
-    public final List<BlockPos> targetCells = new ArrayList<>();
+    public final List<BlockPos> frame;
+    public final List<BlockPos> stabilizers;
+    public final List<BlockPos> energyCells;
+    public final List<BlockPos> targetCells;
+    public final List<BlockPos> redstonePorts;
+    public final List<BlockPos> dimensionalCores;
+    private final FrameParts frameParts;
 
     /**
      * The distance the portal stretches
@@ -194,21 +165,24 @@ public class PortalShape {
      */
     public final BlockPos maxCorner;
 
-    public PortalShape(Direction.Axis axis, List<BlockPos> area, List<BlockPos> frame, List<BlockPos> stabilizers, List<BlockPos> energyCells, List<BlockPos> targetCells){
+    public PortalShape(Direction.Axis axis, List<BlockPos> area, FrameParts frameParts){
         this.axis = axis;
         this.area.addAll(area);
-        this.frame.addAll(frame);
-        this.stabilizers.addAll(stabilizers);
-        this.energyCells.addAll(energyCells);
-        this.targetCells.addAll(targetCells);
+        this.frameParts = frameParts;
+        this.frame = frameParts.all;
+        this.stabilizers = frameParts.stabilizers;
+        this.energyCells = frameParts.energyCells;
+        this.targetCells = frameParts.targetCells;
+        this.redstonePorts = frameParts.redstonePorts;
+        this.dimensionalCores = frameParts.dimensionalCores;
 
         double span = 0;
-        int minX = frame.get(0).getX(), minY = frame.get(0).getY(), minZ = frame.get(0).getZ();
-        int maxX = frame.get(0).getX(), maxY = frame.get(0).getY(), maxZ = frame.get(0).getZ();
-        for(int i = 0; i < frame.size(); i++){
-            BlockPos pos1 = frame.get(i);
-            for(int j = i + 1; j < frame.size(); j++){
-                BlockPos pos2 = frame.get(j);
+        int minX = this.frame.get(0).getX(), minY = this.frame.get(0).getY(), minZ = this.frame.get(0).getZ();
+        int maxX = this.frame.get(0).getX(), maxY = this.frame.get(0).getY(), maxZ = this.frame.get(0).getZ();
+        for(int i = 0; i < this.frame.size(); i++){
+            BlockPos pos1 = this.frame.get(i);
+            for(int j = i + 1; j < this.frame.size(); j++){
+                BlockPos pos2 = this.frame.get(j);
                 double distance = pos1.distSqr(pos2);
                 if(distance > span)
                     span = distance;
@@ -237,25 +211,14 @@ public class PortalShape {
             .orElse(Direction.Axis.X);
 
         // Load blocks
-        int[] area = tag.getIntArray("area").orElseGet(() -> new int[0]);
-        for(int i = 0; i < area.length / 3; i++)
-            this.area.add(new BlockPos(area[i * 3], area[i * 3 + 1], area[i * 3 + 2]));
-
-        int[] frame = tag.getIntArray("frame").orElseGet(() -> new int[0]);
-        for(int i = 0; i < frame.length / 3; i++)
-            this.frame.add(new BlockPos(frame[i * 3], frame[i * 3 + 1], frame[i * 3 + 2]));
-
-        int[] stabilizers = tag.getIntArray("stabilizers").orElseGet(() -> new int[0]);
-        for(int i = 0; i < stabilizers.length / 3; i++)
-            this.stabilizers.add(new BlockPos(stabilizers[i * 3], stabilizers[i * 3 + 1], stabilizers[i * 3 + 2]));
-
-        int[] energyCells = tag.getIntArray("energyCells").orElseGet(() -> new int[0]);
-        for(int i = 0; i < energyCells.length / 3; i++)
-            this.energyCells.add(new BlockPos(energyCells[i * 3], energyCells[i * 3 + 1], energyCells[i * 3 + 2]));
-
-        int[] targetCells = tag.getIntArray("targetCells").orElseGet(() -> new int[0]);
-        for(int i = 0; i < targetCells.length / 3; i++)
-            this.targetCells.add(new BlockPos(targetCells[i * 3], targetCells[i * 3 + 1], targetCells[i * 3 + 2]));
+        FrameParts.readPositions(tag, "area", this.area);
+        this.frameParts = new FrameParts(tag);
+        this.frame = this.frameParts.all;
+        this.stabilizers = this.frameParts.stabilizers;
+        this.energyCells = this.frameParts.energyCells;
+        this.targetCells = this.frameParts.targetCells;
+        this.redstonePorts = this.frameParts.redstonePorts;
+        this.dimensionalCores = this.frameParts.dimensionalCores;
 
         this.span = tag.getDoubleOr("span", 1);
 
@@ -263,15 +226,33 @@ public class PortalShape {
         this.maxCorner = new BlockPos(tag.getIntOr("maxCornerX", 1), tag.getIntOr("maxCornerY", 1), tag.getIntOr("maxCornerZ", 1));
     }
 
-    public void createPortals(Level level, DyeColor color){
+    /**
+     * Fills the opening with portal blocks.
+     * @param color color of the portal, or {@code null} for a random color
+     */
+    public void createPortals(Level level, DyeColor color, PortalSurface surface, PortalLight light){
         if(color == null)
-            color = DyeColor.values()[new Random().nextInt(DyeColor.values().length)];
+            color = DyeColor.values()[level.getRandom().nextInt(DyeColor.values().length)];
+        BlockState portalState = Wormhole.portal.defaultBlockState()
+            .setValue(PortalBlock.AXIS_PROPERTY, this.axis)
+            .setValue(PortalBlock.COLOR_PROPERTY, color)
+            .setValue(PortalBlock.SURFACE_PROPERTY, surface)
+            .setValue(PortalBlock.LIGHT_PROPERTY, light);
+        for(BlockPos pos : this.area){
+            BlockState state = portalState.setValue(PortalBlock.WATERLOGGED, level.getFluidState(pos).getType() == Fluids.WATER);
+            if(level.getBlockState(pos) != state)
+                level.setBlockAndUpdate(pos, state);
+        }
+    }
+
+    /**
+     * Changes the look of the present portal blocks, their color stays the same.
+     */
+    public void updatePortals(Level level, PortalSurface surface, PortalLight light){
         for(BlockPos pos : this.area){
             BlockState state = level.getBlockState(pos);
-            if(!(state.getBlock() instanceof PortalBlock) || state.getValue(PortalBlock.AXIS_PROPERTY) != this.axis || state.getValue(PortalBlock.COLOR_PROPERTY) != color){
-                boolean waterlogged = level.getFluidState(pos).getType() == Fluids.WATER;
-                level.setBlockAndUpdate(pos, Wormhole.portal.defaultBlockState().setValue(PortalBlock.AXIS_PROPERTY, this.axis).setValue(PortalBlock.COLOR_PROPERTY, color).setValue(PortalBlock.WATERLOGGED, waterlogged));
-            }
+            if(state.getBlock() instanceof PortalBlock && (state.getValue(PortalBlock.SURFACE_PROPERTY) != surface || state.getValue(PortalBlock.LIGHT_PROPERTY) != light))
+                level.setBlockAndUpdate(pos, state.setValue(PortalBlock.SURFACE_PROPERTY, surface).setValue(PortalBlock.LIGHT_PROPERTY, light));
         }
     }
 
@@ -287,14 +268,6 @@ public class PortalShape {
         }
     }
 
-    public boolean validateFrame(BlockGetter world){
-        for(BlockPos pos : this.frame){
-            if(!(world.getBlockState(pos).getBlock() instanceof IPortalGroupEntity))
-                return false;
-        }
-        return true;
-    }
-
     public boolean validatePortal(BlockGetter world){
         for(BlockPos pos : this.area){
             BlockState state = world.getBlockState(pos);
@@ -308,45 +281,8 @@ public class PortalShape {
         CompoundTag tag = new CompoundTag();
         tag.putInt("axis", this.axis.ordinal());
 
-        int[] areaData = new int[this.area.size() * 3];
-        for(int i = 0; i < this.area.size(); i++){
-            areaData[i * 3] = this.area.get(i).getX();
-            areaData[i * 3 + 1] = this.area.get(i).getY();
-            areaData[i * 3 + 2] = this.area.get(i).getZ();
-        }
-        tag.putIntArray("area", areaData);
-
-        int[] frameData = new int[this.frame.size() * 3];
-        for(int i = 0; i < this.frame.size(); i++){
-            frameData[i * 3] = this.frame.get(i).getX();
-            frameData[i * 3 + 1] = this.frame.get(i).getY();
-            frameData[i * 3 + 2] = this.frame.get(i).getZ();
-        }
-        tag.putIntArray("frame", frameData);
-
-        int[] stabilizersData = new int[this.stabilizers.size() * 3];
-        for(int i = 0; i < this.stabilizers.size(); i++){
-            stabilizersData[i * 3] = this.stabilizers.get(i).getX();
-            stabilizersData[i * 3 + 1] = this.stabilizers.get(i).getY();
-            stabilizersData[i * 3 + 2] = this.stabilizers.get(i).getZ();
-        }
-        tag.putIntArray("stabilizers", stabilizersData);
-
-        int[] energyCellsData = new int[this.energyCells.size() * 3];
-        for(int i = 0; i < this.energyCells.size(); i++){
-            energyCellsData[i * 3] = this.energyCells.get(i).getX();
-            energyCellsData[i * 3 + 1] = this.energyCells.get(i).getY();
-            energyCellsData[i * 3 + 2] = this.energyCells.get(i).getZ();
-        }
-        tag.putIntArray("energyCells", energyCellsData);
-
-        int[] targetCellsData = new int[this.targetCells.size() * 3];
-        for(int i = 0; i < this.targetCells.size(); i++){
-            targetCellsData[i * 3] = this.targetCells.get(i).getX();
-            targetCellsData[i * 3 + 1] = this.targetCells.get(i).getY();
-            targetCellsData[i * 3 + 2] = this.targetCells.get(i).getZ();
-        }
-        tag.putIntArray("targetCells", targetCellsData);
+        FrameParts.writePositions(tag, "area", this.area);
+        this.frameParts.write(tag);
 
         tag.putDouble("span", this.span);
 
