@@ -239,8 +239,8 @@ public class PortalGroup {
 
     public void deactivate(){
         if(this.activated){
-            this.shape.destroyPortals(this.level);
             this.activated = false;
+            this.shape.destroyPortals(this.level);
             this.updateGroup();
         }
     }
