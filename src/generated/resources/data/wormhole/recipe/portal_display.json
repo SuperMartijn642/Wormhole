@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BBB",
+    "CAC",
+    "BBB"
+  ],
+  "key": {
+    "A": "wormhole:portal_frame",
+    "B": "#c:glass_panes",
+    "C": "#c:dusts/glowstone"
+  },
+  "result": {
+    "id": "wormhole:portal_display",
+    "count": 4
+  }
+}
