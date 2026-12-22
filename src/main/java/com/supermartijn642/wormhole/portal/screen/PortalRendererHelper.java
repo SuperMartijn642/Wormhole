@@ -35,9 +35,11 @@ import java.util.List;
  */
 public class PortalRendererHelper {
 
-    private static final int ROTATE_TIME = 20000;
-
-    public static void drawPortal(PoseStack poseStack, PortalShape shape, float x, float y, float width, float height){ // TODO fix transparency
+    /**
+     * @param pitch rotation around the horizontal axis in radians
+     * @param yaw   rotation around the vertical axis in radians
+     */
+    public static void drawPortal(PoseStack poseStack, PortalShape shape, float x, float y, float width, float height, float pitch, float yaw){ // TODO fix transparency
         Level level = ClientUtils.getWorld();
         float scale = Math.min(width, height) / ((float)shape.span + 1);
         Vector3f center = new Vector3f(
@@ -51,10 +53,11 @@ public class PortalRendererHelper {
         poseStack.scale(scale, -scale, scale);
         MultiBufferSource.BufferSource bufferSource = RenderUtils.getMainBufferSource();
 
-        RenderSystem.setShaderLights(new Vector3f(0, 1, 0), new Vector3f(0, 0, 1));
+        // The same light as items in screens get, like the preview has on newer versions
+        Lighting.setupFor3DItems();
 
-        poseStack.mulPose(new Quaternionf().setAngleAxis(Math.PI / 4, 1, 0, 0));
-        poseStack.mulPose(new Quaternionf().setAngleAxis((double)(System.currentTimeMillis() % ROTATE_TIME) / ROTATE_TIME * Math.PI, 0, 1, 0));
+        poseStack.mulPose(new Quaternionf().setAngleAxis(pitch, 1, 0, 0));
+        poseStack.mulPose(new Quaternionf().setAngleAxis(yaw, 0, 1, 0));
         poseStack.translate(-center.x(), -center.y(), -center.z());
 
         for(BlockPos pos : shape.frame)
@@ -77,8 +80,6 @@ public class PortalRendererHelper {
 
         if(!(state.getBlock() instanceof EnergyCellBlock) && !(state.getBlock() instanceof TargetCellBlock) && state.getRenderShape() != RenderShape.MODEL)
             return;
-
-        BlockEntity entity = level.getBlockEntity(pos);
 
         BakedModel model = ClientUtils.getBlockRenderer().getBlockModel(state);
 
