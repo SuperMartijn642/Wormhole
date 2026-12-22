@@ -2,10 +2,15 @@ package com.supermartijn642.wormhole;
 
 import com.supermartijn642.core.block.BlockProperties;
 import com.supermartijn642.core.block.BlockShape;
+import com.supermartijn642.wormhole.portal.PortalGroup;
 import com.supermartijn642.wormhole.portal.PortalGroupBlock;
+import com.supermartijn642.wormhole.portal.PortalLight;
+import com.supermartijn642.wormhole.portal.PortalSurface;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -15,7 +20,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -44,11 +48,13 @@ public class PortalBlock extends PortalGroupBlock implements SimpleWaterloggedBl
 
     public static final EnumProperty<Direction.Axis> AXIS_PROPERTY = EnumProperty.create("axis", Direction.Axis.class, Direction.Axis.values());
     public static final EnumProperty<DyeColor> COLOR_PROPERTY = EnumProperty.create("color", DyeColor.class, DyeColor.values());
+    public static final EnumProperty<PortalSurface> SURFACE_PROPERTY = EnumProperty.create("surface", PortalSurface.class);
+    public static final EnumProperty<PortalLight> LIGHT_PROPERTY = EnumProperty.create("light", PortalLight.class);
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     public PortalBlock(){
-        super(BlockProperties.create(Material.PORTAL).noCollision().destroyTime(-1.0F).explosionResistance(-1).sound(SoundType.GLASS).lightLevel(o -> 11).noLootTable(), () -> Wormhole.portal_tile);
-        this.registerDefaultState(this.defaultBlockState().setValue(AXIS_PROPERTY, Direction.Axis.X).setValue(COLOR_PROPERTY, DyeColor.WHITE).setValue(WATERLOGGED, false));
+        super(BlockProperties.create(Material.PORTAL).noCollision().destroyTime(-1.0F).explosionResistance(-1).sound(SoundType.GLASS).lightLevel(state -> state.getValue(LIGHT_PROPERTY).getLightLevel()).noLootTable(), () -> Wormhole.portal_tile);
+        this.registerDefaultState(this.defaultBlockState().setValue(AXIS_PROPERTY, Direction.Axis.X).setValue(COLOR_PROPERTY, DyeColor.WHITE).setValue(SURFACE_PROPERTY, PortalSurface.NEW).setValue(LIGHT_PROPERTY, PortalLight.BRIGHT).setValue(WATERLOGGED, false));
     }
 
     @Override
@@ -67,8 +73,26 @@ public class PortalBlock extends PortalGroupBlock implements SimpleWaterloggedBl
     }
 
     @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random){
+        BlockEntity entity = level.getBlockEntity(pos);
+        PortalGroup group = entity instanceof PortalBlockEntity ? ((PortalBlockEntity)entity).getGroup() : null;
+        if(group == null || !group.getSettings().particles || !group.isUnstable())
+            return;
+        // Sparks on both sides of the surface
+        Direction.Axis axis = state.getValue(AXIS_PROPERTY);
+        for(int i = 0; i < 3; i++){
+            double offset = random.nextBoolean() ? 0.15 : -0.15;
+            double x = axis == Direction.Axis.X ? 0.5 + offset : random.nextDouble();
+            double y = axis == Direction.Axis.Y ? 0.5 + offset : random.nextDouble();
+            double z = axis == Direction.Axis.Z ? 0.5 + offset : random.nextDouble();
+            level.addParticle(ParticleTypes.ELECTRIC_SPARK, pos.getX() + x, pos.getY() + y, pos.getZ() + z,
+                random.nextGaussian() * 0.5, random.nextGaussian() * 0.5, random.nextGaussian() * 0.5);
+        }
+    }
+
+    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){
-        builder.add(AXIS_PROPERTY, COLOR_PROPERTY, WATERLOGGED);
+        builder.add(AXIS_PROPERTY, COLOR_PROPERTY, SURFACE_PROPERTY, LIGHT_PROPERTY, WATERLOGGED);
     }
 
     @Override
@@ -78,10 +102,10 @@ public class PortalBlock extends PortalGroupBlock implements SimpleWaterloggedBl
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborState, boolean bl){
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean bl){
         BlockEntity entity = level.getBlockEntity(pos);
         if(entity instanceof PortalBlockEntity && !((PortalBlockEntity)entity).hasGroup())
-            entity.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(pos, state.getFluidState().createLegacyBlock());
     }
 
     @Override
