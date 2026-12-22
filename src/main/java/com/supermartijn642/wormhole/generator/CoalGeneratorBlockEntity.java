@@ -31,6 +31,8 @@ public class CoalGeneratorBlockEntity extends GeneratorBlockEntity {
             ItemStack current = CoalGeneratorBlockEntity.this.getStack();
             if(stack.isEmpty() || (!current.isEmpty() && !ItemStack.isSameItemSameComponents(current, stack)))
                 return stack;
+            if(!CoalGeneratorBlockEntity.this.isItemValid(stack))
+                return stack;
 
             int count = Math.min(stack.getMaxStackSize() - current.getCount(), stack.getCount());
             if(!simulate){
@@ -46,7 +48,16 @@ public class CoalGeneratorBlockEntity extends GeneratorBlockEntity {
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate){
-            return ItemStack.EMPTY;
+            ItemStack current = CoalGeneratorBlockEntity.this.getStack();
+            if(amount <= 0 || current.isEmpty() || CoalGeneratorBlockEntity.this.isItemValid(current))
+                return ItemStack.EMPTY;
+
+            ItemStack result = current.copyWithCount(Math.min(amount, current.getCount()));
+            if(!simulate){
+                int remaining = current.getCount() - result.getCount();
+                CoalGeneratorBlockEntity.this.setStack(remaining > 0 ? current.copyWithCount(remaining) : ItemStack.EMPTY);
+            }
+            return result;
         }
 
         @Override
