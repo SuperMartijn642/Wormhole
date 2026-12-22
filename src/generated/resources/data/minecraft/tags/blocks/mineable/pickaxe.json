@@ -2,23 +2,7 @@
   "replace": false,
   "values": [
     {
-      "id": "wormhole:basic_target_cell",
-      "required": true
-    },
-    {
-      "id": "wormhole:portal_stabilizer",
-      "required": true
-    },
-    {
       "id": "wormhole:advanced_energy_cell",
-      "required": true
-    },
-    {
-      "id": "wormhole:basic_energy_cell",
-      "required": true
-    },
-    {
-      "id": "wormhole:coal_generator",
       "required": true
     },
     {
@@ -26,7 +10,39 @@
       "required": true
     },
     {
+      "id": "wormhole:basic_energy_cell",
+      "required": true
+    },
+    {
+      "id": "wormhole:basic_target_cell",
+      "required": true
+    },
+    {
+      "id": "wormhole:coal_generator",
+      "required": true
+    },
+    {
+      "id": "wormhole:dimensional_core",
+      "required": true
+    },
+    {
+      "id": "wormhole:ender_generator",
+      "required": true
+    },
+    {
+      "id": "wormhole:portal_display",
+      "required": true
+    },
+    {
       "id": "wormhole:portal_frame",
+      "required": true
+    },
+    {
+      "id": "wormhole:portal_stabilizer",
+      "required": true
+    },
+    {
+      "id": "wormhole:redstone_port",
       "required": true
     }
   ]

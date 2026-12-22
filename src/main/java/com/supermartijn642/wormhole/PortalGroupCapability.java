@@ -1,13 +1,17 @@
 package com.supermartijn642.wormhole;
 
+import com.supermartijn642.wormhole.packet.RemoveGroupPacket;
 import com.supermartijn642.wormhole.packet.UpdateGroupPacket;
+import com.supermartijn642.wormhole.packet.UpdateGroupStatePacket;
 import com.supermartijn642.wormhole.packet.UpdateGroupsPacket;
 import com.supermartijn642.wormhole.portal.PortalGroup;
 import com.supermartijn642.wormhole.portal.PortalGroupBlockEntity;
+import com.supermartijn642.wormhole.portal.PortalSettings;
 import com.supermartijn642.wormhole.portal.PortalShape;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -75,6 +79,14 @@ public class PortalGroupCapability {
         });
     }
 
+    public static PortalGroupCapability get(World level){
+        return level.getCapability(CAPABILITY, null);
+    }
+
+    @SubscribeEvent
+    public static void onStartTracking(net.minecraftforge.event.entity.player.PlayerEvent.StartTracking e){
+        TeleportHelper.onStartTracking((EntityPlayerMP)e.getEntityPlayer(), e.getTarget());
+    }
 
     @SubscribeEvent
     public static void onTick(TickEvent.WorldTickEvent e){
@@ -115,7 +127,7 @@ public class PortalGroupCapability {
     }
 
     private final World level;
-    private final List<PortalGroup> groups = new LinkedList<>();
+    private final List<PortalGroup> groups = new ArrayList<>();
     private final Map<BlockPos,PortalGroup> groupsByPosition = new HashMap<>();
 
     public PortalGroupCapability(World level){
@@ -127,28 +139,50 @@ public class PortalGroupCapability {
         this.groups.add(group);
         group.shape.frame.forEach(pos -> this.groupsByPosition.put(pos, group));
         group.shape.area.forEach(pos -> this.groupsByPosition.put(pos, group));
-        this.update();
+
+        // The first stabilizer with settings decides
+        PortalSettings settings = PortalSettings.DEFAULT;
+        for(BlockPos pos : shape.stabilizers){
+            TileEntity entity = this.level.getTileEntity(pos);
+            if(entity instanceof StabilizerBlockEntity && ((StabilizerBlockEntity)entity).getSettings() != null){
+                settings = ((StabilizerBlockEntity)entity).getSettings();
+                break;
+            }
+        }
+        group.setSettings(settings);
+        if(!this.level.isRemote){
+            Wormhole.CHANNEL.sendToDimension(this.level, new UpdateGroupPacket(this.writeGroup(group)));
+            group.onFormed();
+        }
     }
 
     public void remove(PortalGroup group){
         this.groups.remove(group);
         group.shape.frame.forEach(this.groupsByPosition::remove);
         group.shape.area.forEach(this.groupsByPosition::remove);
-        this.update();
+        if(this.level.isRemote)
+            return;
+
+        Wormhole.CHANNEL.sendToDimension(this.level, new RemoveGroupPacket(group));
+        group.onRemoved();
+        // Clients only know the energy of the whole portal, so send the energy of each part
+        for(BlockPos pos : group.shape.energyCells){
+            if(!this.level.isBlockLoaded(pos))
+                continue;
+            TileEntity entity = this.level.getTileEntity(pos);
+            if(entity instanceof PortalGroupBlockEntity)
+                ((PortalGroupBlockEntity)entity).dataChanged();
+        }
     }
 
     public void tick(){
-        for(PortalGroup group : this.groupsByPosition.values())
+        for(PortalGroup group : this.groups)
             group.canTick = true;
     }
 
-    public void updateGroup(PortalGroup group){
-        if(!this.level.isRemote && group != null)
-            Wormhole.CHANNEL.sendToDimension(this.level, new UpdateGroupPacket(this.writeGroup(group)));
-    }
-
-    private void update(){
-        Wormhole.CHANNEL.sendToDimension(this.level, new UpdateGroupsPacket(this.write()));
+    public void updateGroupState(PortalGroup group){
+        if(!this.level.isRemote)
+            Wormhole.CHANNEL.sendToDimension(this.level, new UpdateGroupStatePacket(group));
     }
 
     public PortalGroup getGroup(PortalGroupBlockEntity entity){
@@ -157,10 +191,6 @@ public class PortalGroupCapability {
 
     public PortalGroup getGroup(BlockPos pos){
         return this.groupsByPosition.get(pos);
-    }
-
-    public Collection<PortalGroup> getGroups(){
-        return this.groupsByPosition.values();
     }
 
     public NBTTagCompound write(){

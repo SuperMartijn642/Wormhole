@@ -1,0 +1,28 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "BBB",
+    "CAC",
+    "BBB"
+  ],
+  "key": {
+    "A": [
+      {
+        "type": "minecraft:item",
+        "item": "wormhole:portal_frame"
+      }
+    ],
+    "B": {
+      "type": "forge:ore_dict",
+      "ore": "paneGlass"
+    },
+    "C": {
+      "type": "forge:ore_dict",
+      "ore": "dustGlowstone"
+    }
+  },
+  "result": {
+    "item": "wormhole:portal_display",
+    "count": 4
+  }
+}

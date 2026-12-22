@@ -1,0 +1,29 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    " C ",
+    "BAB",
+    " B "
+  ],
+  "key": {
+    "A": [
+      {
+        "type": "minecraft:item",
+        "item": "wormhole:portal_frame"
+      }
+    ],
+    "B": {
+      "type": "forge:ore_dict",
+      "ore": "dustRedstone"
+    },
+    "C": [
+      {
+        "type": "minecraft:item",
+        "item": "minecraft:comparator"
+      }
+    ]
+  },
+  "result": {
+    "item": "wormhole:redstone_port"
+  }
+}

@@ -22,6 +22,10 @@ public class WormholeTagGenerator extends TagGenerator {
             .add(Wormhole.advanced_energy_cell)
             .add(Wormhole.basic_target_cell)
             .add(Wormhole.advanced_target_cell)
-            .add(Wormhole.coal_generator);
+            .add(Wormhole.dimensional_core)
+            .add(Wormhole.redstone_port)
+            .add(Wormhole.portal_display)
+            .add(Wormhole.coal_generator)
+            .add(Wormhole.ender_generator);
     }
 }

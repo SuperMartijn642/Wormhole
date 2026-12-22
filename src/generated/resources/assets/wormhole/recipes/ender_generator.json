@@ -1,0 +1,31 @@
+{
+  "type": "wormhole:nbtrecipe",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "DDD"
+  ],
+  "key": {
+    "A": {
+      "type": "forge:ore_dict",
+      "ore": "ingotIron"
+    },
+    "B": {
+      "type": "forge:ore_dict",
+      "ore": "enderpearl"
+    },
+    "C": [
+      {
+        "type": "minecraft:item",
+        "item": "wormhole:coal_generator"
+      }
+    ],
+    "D": {
+      "type": "forge:ore_dict",
+      "ore": "obsidian"
+    }
+  },
+  "result": {
+    "item": "wormhole:ender_generator"
+  }
+}

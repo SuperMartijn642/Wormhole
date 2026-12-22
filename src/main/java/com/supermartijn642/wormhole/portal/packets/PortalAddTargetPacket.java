@@ -3,26 +3,33 @@ package com.supermartijn642.wormhole.portal.packets;
 import com.supermartijn642.core.network.PacketContext;
 import com.supermartijn642.wormhole.packet.PortalGroupPacket;
 import com.supermartijn642.wormhole.portal.PortalGroup;
-import com.supermartijn642.wormhole.portal.PortalTarget;
 import com.supermartijn642.wormhole.targetdevice.TargetDeviceItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumHand;
 
-import java.util.List;
+import java.util.UUID;
 
 /**
+ * Copies a target from a target device to a portal.
+ * <p>
  * Created 11/5/2020 by SuperMartijn642
  */
 public class PortalAddTargetPacket extends PortalGroupPacket {
 
     private EnumHand hand;
-    private int index;
+    private UUID target;
+    private int before;
 
-    public PortalAddTargetPacket(PortalGroup group, EnumHand hand, int index){
+    /**
+     * @param target id of the target in the target device
+     * @param before the target ends up in front of the slot with this index, {@code -1} for the first free slot
+     */
+    public PortalAddTargetPacket(PortalGroup group, EnumHand hand, UUID target, int before){
         super(group);
         this.hand = hand;
-        this.index = index;
+        this.target = target;
+        this.before = before;
     }
 
     public PortalAddTargetPacket(){
@@ -32,23 +39,28 @@ public class PortalAddTargetPacket extends PortalGroupPacket {
     public void write(PacketBuffer buffer){
         super.write(buffer);
         buffer.writeEnumValue(this.hand);
-        buffer.writeInt(this.index);
+        buffer.writeUniqueId(this.target);
+        buffer.writeInt(this.before);
     }
 
     @Override
     public void read(PacketBuffer buffer){
         super.read(buffer);
         this.hand = buffer.readEnumValue(EnumHand.class);
-        this.index = buffer.readInt();
+        this.target = buffer.readUniqueId();
+        this.before = buffer.readInt();
     }
 
     @Override
     protected void handle(PortalGroup group, PacketContext context){
-        ItemStack stack = context.getSendingPlayer().getHeldItem(this.hand);
+        ItemStack stack = context.getPlayer().getHeldItem(this.hand);
         if(stack.isEmpty() || !(stack.getItem() instanceof TargetDeviceItem))
             return;
-        List<PortalTarget> targets = TargetDeviceItem.getTargets(stack);
-        if(this.index >= 0 && this.index < targets.size())
-            group.addTarget(targets.get(this.index));
+        int index = TargetDeviceItem.getTargetIndex(stack, this.target);
+        if(index < 0)
+            return;
+        int slot = group.addTarget(TargetDeviceItem.getTargets(stack).get(index).copy());
+        if(slot >= 0 && this.before >= 0)
+            group.moveTarget(slot, this.before);
     }
 }

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "on=false": {
+      "model": "wormhole:redstone_port_off"
+    },
+    "on=true": {
+      "model": "wormhole:redstone_port_on"
+    }
+  }
+}

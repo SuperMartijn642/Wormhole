@@ -22,29 +22,37 @@ import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.client.model.pipeline.LightUtil;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.util.vector.Vector3f;
+import org.lwjgl.opengl.GL12;
 
-import java.nio.ByteBuffer;
-import java.nio.FloatBuffer;
 import java.util.List;
-import java.util.Random;
 
 /**
  * Created 11/24/2020 by SuperMartijn642
  */
 public class PortalRendererHelper {
 
-    private static final int ROTATE_TIME = 20000;
-
-    public static void drawPortal(PortalShape shape, float x, float y, float width, float height){ // TODO fix transparency
+    /**
+     * @param pitch rotation around the horizontal axis in radians
+     * @param yaw   rotation around the vertical axis in radians
+     */
+    public static void drawPortal(PortalShape shape, float x, float y, float width, float height, float pitch, float yaw){ // TODO fix transparency
         World level = ClientUtils.getWorld();
         float scale = Math.min(width, height) / ((float)shape.span + 1);
-        Vector3f center = new Vector3f(
-            (shape.maxCorner.getX() + shape.minCorner.getX()) / 2f,
-            (shape.maxCorner.getY() + shape.minCorner.getY()) / 2f,
-            (shape.maxCorner.getZ() + shape.minCorner.getZ()) / 2f
-        );
+        float centerX = (shape.maxCorner.getX() + shape.minCorner.getX()) / 2f;
+        float centerY = (shape.maxCorner.getY() + shape.minCorner.getY()) / 2f;
+        float centerZ = (shape.maxCorner.getZ() + shape.minCorner.getZ()) / 2f;
+
+        boolean lighting = GL11.glIsEnabled(GL11.GL_LIGHTING);
+        boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
+        boolean alphaTest = GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
+        boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean rescaleNormal = GL11.glIsEnabled(GL12.GL_RESCALE_NORMAL);
+
+        // The same light as items in screens get, it has to be set up before the preview is scaled and rotated
+        RenderHelper.enableGUIStandardItemLighting();
 
         GlStateManager.pushMatrix();
         GlStateManager.translate(x + width / 2, y + height / 2, 350);
@@ -53,21 +61,20 @@ public class PortalRendererHelper {
         ScreenUtils.bindTexture(TextureAtlases.getBlocks());
         ClientUtils.getTextureManager().getTexture(TextureAtlases.getBlocks()).setBlurMipmap(false, false);
         GlStateManager.enableRescaleNormal();
+        GlStateManager.enableDepth();
+        // Without culling the back faces of the portal blocks show through
+        GlStateManager.enableCull();
         GlStateManager.enableAlpha();
         GlStateManager.alphaFunc(516, 0.1F);
         GlStateManager.enableBlend();
-        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        GlStateManager.color(1, 1, 1, 1);
 
-        RenderHelper.disableStandardItemLighting();
-        GlStateManager.pushAttrib();
-        GL11.glLight(GL11.GL_LIGHT0, GL11.GL_DIFFUSE, (FloatBuffer)ByteBuffer.allocateDirect(16).asFloatBuffer().put(new float[]{0, 0, 0, 0}).flip());
-        GL11.glLight(GL11.GL_LIGHT0, GL11.GL_AMBIENT, (FloatBuffer)ByteBuffer.allocateDirect(16).asFloatBuffer().put(new float[]{1, 1, 1, 1}).flip());
-        GL11.glDisable(GL11.GL_LIGHT1);
+        GlStateManager.rotate((float)Math.toDegrees(pitch), 1, 0, 0);
+        GlStateManager.rotate((float)Math.toDegrees(yaw), 0, 1, 0);
+        GlStateManager.translate(-centerX, -centerY, -centerZ);
 
-        GlStateManager.rotate(45, 1, 0, 0);
-        GlStateManager.rotate((float)(System.currentTimeMillis() % ROTATE_TIME) / ROTATE_TIME * 360, 0, 1, 0);
-        GlStateManager.translate(-center.getX(), -center.getY(), -center.getZ());
-
+        // The frame goes first, so it shows through the portal surface
         for(BlockPos pos : shape.frame)
             renderBlock(level, pos, true);
         for(BlockPos pos : shape.area){
@@ -77,83 +84,79 @@ public class PortalRendererHelper {
             }
         }
 
-        GlStateManager.popAttrib();
+        ScreenUtils.bindTexture(TextureAtlases.getBlocks());
         ClientUtils.getTextureManager().getTexture(TextureAtlases.getBlocks()).restoreLastBlurMipmap();
         GlStateManager.popMatrix();
-        GlStateManager.enableDepth();
-        RenderHelper.enableGUIStandardItemLighting();
+
+        if(!rescaleNormal)
+            GlStateManager.disableRescaleNormal();
+        if(!depthTest)
+            GlStateManager.disableDepth();
+        if(!cull)
+            GlStateManager.disableCull();
+        if(!alphaTest)
+            GlStateManager.disableAlpha();
+        if(!blend)
+            GlStateManager.disableBlend();
+        if(lighting)
+            RenderHelper.enableGUIStandardItemLighting();
+        else
+            RenderHelper.disableStandardItemLighting();
     }
 
     private static void renderBlock(World level, BlockPos pos, boolean valid){
         IBlockState state = level.getBlockState(pos);
-
         if(!(state.getBlock() instanceof EnergyCellBlock) && !(state.getBlock() instanceof TargetCellBlock) && state.getRenderType() != EnumBlockRenderType.MODEL)
             return;
 
-        TileEntity entity = level.getTileEntity(pos);
-
+        // The actual state picks the model, the extended state carries what the model needs from the world
+        state = state.getActualState(level, pos);
         IBakedModel model = ClientUtils.getBlockRenderer().getModelForState(state);
+        state = state.getBlock().getExtendedState(state, level, pos);
 
         GlStateManager.pushMatrix();
-        GlStateManager.translate(pos.getX(), pos.getY(), pos.getZ());
+        // Block entities are rendered from half a block before their position, the blocks have to line up with them
+        GlStateManager.translate(pos.getX() - 0.5, pos.getY() - 0.5, pos.getZ() - 0.5);
 
-        translateAndRenderModel(state, model, valid);
-
-        GlStateManager.popMatrix();
-    }
-
-    private static void translateAndRenderModel(IBlockState state, IBakedModel model, boolean valid){
-        GlStateManager.pushMatrix();
-
-        GlStateManager.translate(-0.5D, -0.5D, -0.5D);
+        // Block entity renderers may have bound another texture
+        ScreenUtils.bindTexture(TextureAtlases.getBlocks());
         renderModel(model, state, valid);
 
         GlStateManager.popMatrix();
     }
 
     private static void renderModel(IBakedModel model, IBlockState state, boolean valid){
-        Random random = new Random();
-
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
-        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
+        // The quads have normals, which the light needs
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.ITEM);
 
-        for(EnumFacing direction : EnumFacing.values()){
-            random.setSeed(42L);
-            renderQuads(buffer, model.getQuads(state, direction, 42), valid);
-        }
-
-        random.setSeed(42L);
-        renderQuads(buffer, model.getQuads(state, null, 42), valid);
+        for(EnumFacing direction : EnumFacing.values())
+            renderQuads(buffer, model.getQuads(state, direction, 42L), valid);
+        renderQuads(buffer, model.getQuads(state, null, 42L), valid);
 
         tessellator.draw();
     }
 
     private static void renderQuads(BufferBuilder buffer, List<BakedQuad> quads, boolean valid){
-        for(BakedQuad bakedquad : quads){
-            buffer.addVertexData(bakedquad.getVertexData());
-
-            if(!valid){
-                for(int i = 0; i < 4; i++)
-                    buffer.putColorRGBA(buffer.getColorIndex(4 - i), 255, 128, 128, 200);
-            }
-        }
+        for(BakedQuad bakedquad : quads)
+            LightUtil.renderQuadColor(buffer, bakedquad, valid ? 0xFFFFFFFF : 0xCCFF8080);
     }
 
     private static void renderBlockEntity(World level, BlockPos pos){
         TileEntity entity = level.getTileEntity(pos);
+        if(entity == null)
+            return;
 
-        if(entity != null){
-            TileEntitySpecialRenderer<TileEntity> entityRenderer = TileEntityRendererDispatcher.instance.getRenderer(entity);
+        TileEntitySpecialRenderer<TileEntity> renderer = TileEntityRendererDispatcher.instance.getRenderer(entity);
+        if(renderer == null)
+            return;
 
-            if(entityRenderer != null){
-                GlStateManager.pushMatrix();
-                GlStateManager.translate(pos.getX() - 0.5, pos.getY() - 0.5, pos.getZ() - 0.5);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(pos.getX() - 0.5, pos.getY() - 0.5, pos.getZ() - 0.5);
 
-                entityRenderer.render(entity, 0, 0, 0, ClientUtils.getMinecraft().getRenderPartialTicks(), -1, 1);
+        renderer.render(entity, 0, 0, 0, ClientUtils.getMinecraft().getRenderPartialTicks(), -1, 1);
 
-                GlStateManager.popMatrix();
-            }
-        }
+        GlStateManager.popMatrix();
     }
 }

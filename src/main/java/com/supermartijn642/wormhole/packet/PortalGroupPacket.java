@@ -13,6 +13,11 @@ import net.minecraft.world.World;
  */
 public abstract class PortalGroupPacket extends BlockPosBasePacket {
 
+    /**
+     * Maximum distance between a player and the closest block of a portal to change the portal
+     */
+    private static final int MAX_DISTANCE = 10;
+
     public PortalGroupPacket(PortalGroup group){
         this.pos = group.shape.frame.get(0);
     }
@@ -22,8 +27,8 @@ public abstract class PortalGroupPacket extends BlockPosBasePacket {
 
     @Override
     protected void handle(BlockPos pos, PacketContext context){
-        EntityPlayer player = context.getSendingPlayer();
-        if(player == null || player.getPositionVector().squareDistanceTo(this.pos.getX(), this.pos.getY(), this.pos.getZ()) > 100 * 100)
+        EntityPlayer player = context.getPlayer();
+        if(player == null)
             return;
         World level = context.getWorld();
         if(level == null)
@@ -32,9 +37,17 @@ public abstract class PortalGroupPacket extends BlockPosBasePacket {
         if(groups == null)
             return;
         PortalGroup group = groups.getGroup(this.pos);
-        if(group == null)
+        if(group == null || !isNearPortal(player, group))
             return;
         this.handle(group, context);
+    }
+
+    private static boolean isNearPortal(EntityPlayer player, PortalGroup group){
+        for(BlockPos pos : group.shape.frame){
+            if(player.getDistanceSq(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= MAX_DISTANCE * MAX_DISTANCE)
+                return true;
+        }
+        return false;
     }
 
     protected abstract void handle(PortalGroup group, PacketContext context);

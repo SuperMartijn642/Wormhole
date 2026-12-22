@@ -1,15 +1,20 @@
 package com.supermartijn642.wormhole.targetcell;
 
-import com.supermartijn642.core.TextComponents;
+import com.supermartijn642.wormhole.ItemTooltips;
+import com.supermartijn642.wormhole.portal.ITargetCellEntity;
+import com.supermartijn642.wormhole.portal.PortalGroup;
 import com.supermartijn642.wormhole.portal.PortalGroupBlock;
+import com.supermartijn642.wormhole.portal.TargetList;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
 
 import javax.annotation.Nullable;
@@ -41,15 +46,24 @@ public class TargetCellBlock extends PortalGroupBlock {
 
     @Override
     protected void appendItemInformation(ItemStack stack, @Nullable IBlockAccess level, Consumer<ITextComponent> info, boolean advanced){
-        info.accept(TextComponents.translation("wormhole.target_cell.info").color(TextFormatting.AQUA).get());
+        ItemTooltips.description(info, "wormhole.target_cell.info");
 
         NBTTagCompound tag = stack.hasTagCompound() && stack.getTagCompound().hasKey("tileData", Constants.NBT.TAG_COMPOUND) ? stack.getTagCompound().getCompoundTag("tileData") : null;
-
-        int targets = tag == null || tag.hasNoTags() || !tag.hasKey("targetCount", Constants.NBT.TAG_INT) ? 0 : tag.getInteger("targetCount");
         int targetCapacity = this.type.getCapacity();
+        ItemTooltips.targets(info, TargetList.getTargetCount(tag, targetCapacity), targetCapacity);
 
-        if(targetCapacity > 0)
-            info.accept(TextComponents.translation("wormhole.portal_stabilizer.info.targets", targets, targetCapacity).color(TextFormatting.YELLOW).get());
+        ItemTooltips.usage(info, ItemTooltips.line("wormhole.tooltip.place_in_frame"));
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride(IBlockState state){
+        return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride(IBlockState state, World level, BlockPos pos){
+        TileEntity entity = level.getTileEntity(pos);
+        return entity instanceof ITargetCellEntity ? PortalGroup.getSignalStrength(((ITargetCellEntity)entity).getNonNullTargetCount(), ((ITargetCellEntity)entity).getTargetCapacity()) : 0;
     }
 
     @Override

@@ -1,52 +1,292 @@
 {
   "variants": {
-    "color=white": {
-      "model": "wormhole:portals/portal_y_white"
+    "color=black,light=bright,surface=classic": {
+      "model": "wormhole:portals/portal_y_black"
     },
-    "color=orange": {
-      "model": "wormhole:portals/portal_y_orange"
+    "color=black,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_black"
     },
-    "color=magenta": {
-      "model": "wormhole:portals/portal_y_magenta"
+    "color=black,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_black"
     },
-    "color=light_blue": {
-      "model": "wormhole:portals/portal_y_light_blue"
+    "color=black,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_black"
     },
-    "color=yellow": {
-      "model": "wormhole:portals/portal_y_yellow"
+    "color=black,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_black"
     },
-    "color=lime": {
-      "model": "wormhole:portals/portal_y_lime"
+    "color=black,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_black"
     },
-    "color=pink": {
-      "model": "wormhole:portals/portal_y_pink"
-    },
-    "color=gray": {
-      "model": "wormhole:portals/portal_y_gray"
-    },
-    "color=silver": {
-      "model": "wormhole:portals/portal_y_silver"
-    },
-    "color=cyan": {
-      "model": "wormhole:portals/portal_y_cyan"
-    },
-    "color=purple": {
-      "model": "wormhole:portals/portal_y_purple"
-    },
-    "color=blue": {
+    "color=blue,light=bright,surface=classic": {
       "model": "wormhole:portals/portal_y_blue"
     },
-    "color=brown": {
+    "color=blue,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_blue"
+    },
+    "color=blue,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_blue"
+    },
+    "color=blue,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_blue"
+    },
+    "color=blue,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_blue"
+    },
+    "color=blue,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_blue"
+    },
+    "color=brown,light=bright,surface=classic": {
       "model": "wormhole:portals/portal_y_brown"
     },
-    "color=green": {
+    "color=brown,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_brown"
+    },
+    "color=brown,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_brown"
+    },
+    "color=brown,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_brown"
+    },
+    "color=brown,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_brown"
+    },
+    "color=brown,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_brown"
+    },
+    "color=cyan,light=bright,surface=classic": {
+      "model": "wormhole:portals/portal_y_cyan"
+    },
+    "color=cyan,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_cyan"
+    },
+    "color=cyan,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_cyan"
+    },
+    "color=cyan,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_cyan"
+    },
+    "color=cyan,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_cyan"
+    },
+    "color=cyan,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_cyan"
+    },
+    "color=gray,light=bright,surface=classic": {
+      "model": "wormhole:portals/portal_y_gray"
+    },
+    "color=gray,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_gray"
+    },
+    "color=gray,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_gray"
+    },
+    "color=gray,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_gray"
+    },
+    "color=gray,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_gray"
+    },
+    "color=gray,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_gray"
+    },
+    "color=green,light=bright,surface=classic": {
       "model": "wormhole:portals/portal_y_green"
     },
-    "color=red": {
+    "color=green,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_green"
+    },
+    "color=green,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_green"
+    },
+    "color=green,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_green"
+    },
+    "color=green,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_green"
+    },
+    "color=green,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_green"
+    },
+    "color=light_blue,light=bright,surface=classic": {
+      "model": "wormhole:portals/portal_y_light_blue"
+    },
+    "color=light_blue,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_light_blue"
+    },
+    "color=light_blue,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_light_blue"
+    },
+    "color=light_blue,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_light_blue"
+    },
+    "color=light_blue,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_light_blue"
+    },
+    "color=light_blue,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_light_blue"
+    },
+    "color=lime,light=bright,surface=classic": {
+      "model": "wormhole:portals/portal_y_lime"
+    },
+    "color=lime,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_lime"
+    },
+    "color=lime,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_lime"
+    },
+    "color=lime,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_lime"
+    },
+    "color=lime,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_lime"
+    },
+    "color=lime,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_lime"
+    },
+    "color=magenta,light=bright,surface=classic": {
+      "model": "wormhole:portals/portal_y_magenta"
+    },
+    "color=magenta,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_magenta"
+    },
+    "color=magenta,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_magenta"
+    },
+    "color=magenta,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_magenta"
+    },
+    "color=magenta,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_magenta"
+    },
+    "color=magenta,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_magenta"
+    },
+    "color=orange,light=bright,surface=classic": {
+      "model": "wormhole:portals/portal_y_orange"
+    },
+    "color=orange,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_orange"
+    },
+    "color=orange,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_orange"
+    },
+    "color=orange,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_orange"
+    },
+    "color=orange,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_orange"
+    },
+    "color=orange,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_orange"
+    },
+    "color=pink,light=bright,surface=classic": {
+      "model": "wormhole:portals/portal_y_pink"
+    },
+    "color=pink,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_pink"
+    },
+    "color=pink,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_pink"
+    },
+    "color=pink,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_pink"
+    },
+    "color=pink,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_pink"
+    },
+    "color=pink,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_pink"
+    },
+    "color=purple,light=bright,surface=classic": {
+      "model": "wormhole:portals/portal_y_purple"
+    },
+    "color=purple,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_purple"
+    },
+    "color=purple,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_purple"
+    },
+    "color=purple,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_purple"
+    },
+    "color=purple,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_purple"
+    },
+    "color=purple,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_purple"
+    },
+    "color=red,light=bright,surface=classic": {
       "model": "wormhole:portals/portal_y_red"
     },
-    "color=black": {
-      "model": "wormhole:portals/portal_y_black"
+    "color=red,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_red"
+    },
+    "color=red,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_red"
+    },
+    "color=red,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_red"
+    },
+    "color=red,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_red"
+    },
+    "color=red,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_red"
+    },
+    "color=silver,light=bright,surface=classic": {
+      "model": "wormhole:portals/portal_y_silver"
+    },
+    "color=silver,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_silver"
+    },
+    "color=silver,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_silver"
+    },
+    "color=silver,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_silver"
+    },
+    "color=silver,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_silver"
+    },
+    "color=silver,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_silver"
+    },
+    "color=white,light=bright,surface=classic": {
+      "model": "wormhole:portals/portal_y_white"
+    },
+    "color=white,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_white"
+    },
+    "color=white,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_white"
+    },
+    "color=white,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_white"
+    },
+    "color=white,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_white"
+    },
+    "color=white,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_white"
+    },
+    "color=yellow,light=bright,surface=classic": {
+      "model": "wormhole:portals/portal_y_yellow"
+    },
+    "color=yellow,light=bright,surface=new": {
+      "model": "wormhole:portals/new/portal_y_yellow"
+    },
+    "color=yellow,light=dim,surface=classic": {
+      "model": "wormhole:portals/portal_y_yellow"
+    },
+    "color=yellow,light=dim,surface=new": {
+      "model": "wormhole:portals/new/portal_y_yellow"
+    },
+    "color=yellow,light=off,surface=classic": {
+      "model": "wormhole:portals/portal_y_yellow"
+    },
+    "color=yellow,light=off,surface=new": {
+      "model": "wormhole:portals/new/portal_y_yellow"
     }
   }
 }

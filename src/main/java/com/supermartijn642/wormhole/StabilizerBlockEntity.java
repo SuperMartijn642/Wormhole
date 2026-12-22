@@ -2,32 +2,33 @@ package com.supermartijn642.wormhole;
 
 import com.supermartijn642.core.TextComponents;
 import com.supermartijn642.wormhole.portal.*;
-import com.supermartijn642.wormhole.targetdevice.TargetDeviceItem;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
+import net.minecraft.util.SoundCategory;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.energy.CapabilityEnergy;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Objects;
 
 /**
  * Created 7/21/2020 by SuperMartijn642
  */
 public class StabilizerBlockEntity extends PortalGroupBlockEntity implements ITargetCellEntity, IEnergyCellEntity {
 
-    private final List<PortalTarget> targets = new ArrayList<>();
+    private final TargetList targets = new TargetList(this::getTargetCapacity);
     private int energy = 0;
+    /**
+     * Settings of the portal, {@code null} if nothing was changed
+     */
+    private PortalSettings settings;
 
     public StabilizerBlockEntity(){
         super(Wormhole.stabilizer_tile);
-        for(int i = 0; i < this.getTargetCapacity(); i++)
-            this.targets.add(null);
     }
 
     @Override
@@ -37,29 +38,35 @@ public class StabilizerBlockEntity extends PortalGroupBlockEntity implements ITa
             this.world.setBlockState(this.pos, Wormhole.portal_stabilizer.getDefaultState().withProperty(StabilizerBlock.ON_PROPERTY, this.hasGroup()), 2);
     }
 
-    public boolean activate(EntityPlayer player){
-        if(this.hasGroup()){
-            ItemStack stack = player.getHeldItem(EnumHand.MAIN_HAND);
-            if(!(stack.getItem() instanceof TargetDeviceItem))
-                stack = player.getHeldItem(EnumHand.OFF_HAND);
-
-            if(stack.getItem() instanceof TargetDeviceItem){
-                if(this.world.isRemote)
-                    WormholeClient.openPortalTargetScreen(this.pos);
-            }else if(this.world.isRemote)
-                WormholeClient.openPortalOverviewScreen(this.pos);
-        }else if(!this.world.isRemote){
-            PortalShape shape = PortalShape.find(this.world, this.pos);
-            if(shape == null)
-                player.sendStatusMessage(TextComponents.translation("wormhole.portal_stabilizer.error").color(TextFormatting.RED).get(), true);
-            else{
-                PortalGroupCapability groups = this.world.getCapability(PortalGroupCapability.CAPABILITY, null);
-                if(groups != null)
-                    groups.add(shape);
-                player.sendStatusMessage(TextComponents.translation("wormhole.portal_stabilizer.success").color(TextFormatting.YELLOW).get(), true);
-            }
+    /**
+     * Turns the frame around this stabilizer into a portal.
+     */
+    public void formPortal(EntityPlayer player){
+        PortalShape shape = PortalShape.find(this.world, this.pos);
+        if(shape == null)
+            FrameProblem.find(this.world, this.pos).show((EntityPlayerMP)player);
+        else{
+            PortalGroupCapability.get(this.world).add(shape);
+            WormholeAdvancements.PORTAL.award((EntityPlayerMP)player);
+            this.world.playSound(null, this.pos, SoundEvents.BLOCK_END_PORTAL_FRAME_FILL, SoundCategory.BLOCKS, 1, 1);
+            player.sendStatusMessage(TextComponents.translation("wormhole.portal_stabilizer.success").color(TextFormatting.WHITE).get(), true);
         }
-        return true;
+    }
+
+    /**
+     * @return the settings for the portal this stabilizer is part of, or {@code null} if it has none
+     */
+    public PortalSettings getSettings(){
+        return this.settings;
+    }
+
+    public void setSettings(PortalSettings settings){
+        if(PortalSettings.DEFAULT.equals(settings))
+            settings = null;
+        if(!Objects.equals(settings, this.settings)){
+            this.settings = settings;
+            this.markDirty();
+        }
     }
 
     @Override
@@ -79,17 +86,8 @@ public class StabilizerBlockEntity extends PortalGroupBlockEntity implements ITa
     }
 
     @Override
-    public List<PortalTarget> getTargets(){
-        return this.targets;
-    }
-
-    @Override
     public int getNonNullTargetCount(){
-        int count = 0;
-        for(PortalTarget target : this.targets)
-            if(target != null)
-                count++;
-        return count;
+        return this.targets.getTargetCount();
     }
 
     @Override
@@ -97,26 +95,22 @@ public class StabilizerBlockEntity extends PortalGroupBlockEntity implements ITa
         if(!fromGroup && this.hasGroup())
             return this.getGroup().receiveEnergy(maxReceive, simulate);
 
-        if(maxReceive < 0)
-            return -this.extractEnergy(-maxReceive, simulate);
-        int absorb = Math.min(this.getMaxEnergyStored(true) - this.energy, maxReceive);
-        if(!simulate){
+        int absorb = Math.max(0, Math.min(this.getMaxEnergyStored(true) - this.energy, maxReceive));
+        if(!simulate && absorb > 0){
             this.energy += absorb;
-            if(absorb > 0)
-                this.dataChanged();
+            this.energyChanged();
         }
         return absorb;
     }
 
     @Override
     public int extractEnergy(int maxExtract, boolean simulate, boolean fromGroup){
-        if(maxExtract < 0)
-            return -this.receiveEnergy(-maxExtract, simulate);
-        int drain = Math.min(this.energy, maxExtract);
-        if(!simulate){
+        if(!fromGroup)
+            return 0;
+        int drain = Math.max(0, Math.min(this.energy, maxExtract));
+        if(!simulate && drain > 0){
             this.energy -= drain;
-            if(drain > 0)
-                this.dataChanged();
+            this.energyChanged();
         }
         return drain;
     }
@@ -162,34 +156,19 @@ public class StabilizerBlockEntity extends PortalGroupBlockEntity implements ITa
     @Override
     protected NBTTagCompound writeData(){
         NBTTagCompound tag = super.writeData();
-        NBTTagCompound targetsTag = new NBTTagCompound();
-        int count = 0;
-        for(int i = 0; i < this.targets.size(); i++){
-            targetsTag.setBoolean("has" + i, this.targets.get(i) != null);
-            if(this.targets.get(i) != null){
-                targetsTag.setTag("target" + i, this.targets.get(i).write());
-                count = i + 1;
-            }
-        }
-        tag.setInteger("targetCount", count);
-        tag.setTag("targets", targetsTag);
+        tag.setTag("targets", this.targets.write());
         tag.setInteger("energy", this.energy);
+        if(this.settings != null)
+            tag.setTag("settings", this.settings.write());
         return tag;
     }
 
     @Override
     protected void readData(NBTTagCompound tag){
         super.readData(tag);
-        this.targets.clear();
-        int count = tag.hasKey("targetCount") ? tag.getInteger("targetCount") : 0;
-        NBTTagCompound targetsTag = tag.getCompoundTag("targets");
-        for(int i = 0; i < this.getTargetCapacity(); i++){
-            if(i < count && targetsTag.hasKey("has" + i) && targetsTag.getBoolean("has" + i) && targetsTag.hasKey("target" + i))
-                this.targets.add(new PortalTarget(targetsTag.getCompoundTag("target" + i)));
-            else
-                this.targets.add(null);
-        }
+        this.targets.read(tag.getCompoundTag("targets"));
         this.energy = tag.hasKey("energy") ? tag.getInteger("energy") : 0;
+        this.settings = tag.hasKey("settings") ? PortalSettings.read(tag.getCompoundTag("settings")) : null;
 
         if(tag.hasKey("group")){ // for older versions
             NBTTagCompound groupTag = tag.getCompoundTag("group");
