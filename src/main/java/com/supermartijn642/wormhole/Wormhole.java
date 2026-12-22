@@ -33,6 +33,7 @@ import com.supermartijn642.wormhole.targetdevice.packets.TargetDeviceMovePacket;
 import com.supermartijn642.wormhole.targetdevice.packets.TargetDeviceNamePacket;
 import com.supermartijn642.wormhole.targetdevice.packets.TargetDeviceRemovePacket;
 import net.neoforged.fml.common.Mod;
+import org.slf4j.Logger;
 
 /**
  * Created 7/7/2020 by SuperMartijn642
@@ -51,6 +52,7 @@ public class Wormhole {
     - improved textures
      */
 
+    public static final Logger LOGGER = CommonUtils.getLogger("wormhole");
     public static final PacketChannel CHANNEL = PacketChannel.create("wormhole");
 
     @RegistryEntryAcceptor(namespace = "wormhole", identifier = "portal_frame", registry = RegistryEntryAcceptor.Registry.BLOCKS)
