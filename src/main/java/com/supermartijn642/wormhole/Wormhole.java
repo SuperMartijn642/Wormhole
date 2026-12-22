@@ -1,5 +1,6 @@
 package com.supermartijn642.wormhole;
 
+import com.supermartijn642.core.CommonUtils;
 import com.supermartijn642.core.block.BaseBlock;
 import com.supermartijn642.core.block.BaseBlockEntityType;
 import com.supermartijn642.core.gui.BaseContainerType;
@@ -32,12 +33,14 @@ import com.supermartijn642.wormhole.targetdevice.packets.TargetDeviceMovePacket;
 import com.supermartijn642.wormhole.targetdevice.packets.TargetDeviceNamePacket;
 import com.supermartijn642.wormhole.targetdevice.packets.TargetDeviceRemovePacket;
 import net.fabricmc.api.ModInitializer;
+import org.slf4j.Logger;
 
 /**
  * Created 7/7/2020 by SuperMartijn642
  */
 public class Wormhole implements ModInitializer {
 
+    public static final Logger LOGGER = CommonUtils.getLogger("wormhole");
     public static final PacketChannel CHANNEL = PacketChannel.create("wormhole");
 
     @RegistryEntryAcceptor(namespace = "wormhole", identifier = "portal_frame", registry = RegistryEntryAcceptor.Registry.BLOCKS)
