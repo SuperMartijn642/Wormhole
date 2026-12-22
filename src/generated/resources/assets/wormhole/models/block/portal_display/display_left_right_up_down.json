@@ -1,0 +1,61 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "screen": "wormhole:portal_display/screen",
+    "border": "wormhole:portal_display/border",
+    "side": "wormhole:portal_display/side",
+    "back": "wormhole:portal_display/back",
+    "back_border": "wormhole:portal_display/back_border",
+    "particle": "wormhole:portal_display/back"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0.0,
+        14.4
+      ],
+      "to": [
+        16.0,
+        16.0,
+        14.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#screen",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        0.0,
+        15.8
+      ],
+      "to": [
+        16.0,
+        16.0,
+        15.8
+      ],
+      "faces": {
+        "south": {
+          "texture": "#back",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "cullface": "south"
+        }
+      }
+    }
+  ]
+}

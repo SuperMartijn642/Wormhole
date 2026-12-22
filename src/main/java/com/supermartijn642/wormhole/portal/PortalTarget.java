@@ -11,24 +11,36 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Created 7/21/2020 by SuperMartijn642
  */
 public class PortalTarget {
 
-    public static final int MAX_NAME_LENGTH = 10;
+    public static final int MAX_NAME_LENGTH = 24;
 
+    /**
+     * Identifies this target inside a portal, stays the same when the target is moved, renamed, or recolored
+     */
+    public final UUID id;
     public final ResourceKey<Level> dimension;
     public final int x, y, z;
     public final float yaw;
+    public final String name;
+    /**
+     * Color of the portal, {@code null} for a random color every time
+     */
+    public final DyeColor color;
+    public final Component dimensionDisplayName;
 
-    public String name;
-    public DyeColor color;
-    public Component dimensionDisplayName;
-
-    public PortalTarget(ResourceKey<Level> dimension, int x, int y, int z, float yaw, String name, DyeColor color){
+    /**
+     * @param id id of the target, or {@code null} for targets saved before targets had ids
+     */
+    public PortalTarget(UUID id, ResourceKey<Level> dimension, int x, int y, int z, float yaw, String name, DyeColor color){
         this.dimension = dimension;
         this.x = x;
         this.y = y;
@@ -37,22 +49,34 @@ public class PortalTarget {
         this.name = name;
         this.color = color;
         this.dimensionDisplayName = TextComponents.dimension(dimension).get();
+        // Derive missing ids from the target's data, so the same saved target always gets the same id
+        this.id = id == null ? UUID.nameUUIDFromBytes((dimension.location() + ";" + x + ";" + y + ";" + z + ";" + yaw + ";" + name).getBytes(StandardCharsets.UTF_8)) : id;
     }
 
     public PortalTarget(Level level, BlockPos pos, float yaw, String name){
-        this(level.dimension(), pos.getX(), pos.getY(), pos.getZ(), yaw, name, null);
+        this(UUID.randomUUID(), level.dimension(), pos.getX(), pos.getY(), pos.getZ(), yaw, name, null);
     }
 
-    public PortalTarget(CompoundTag tag){
-        this(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(tag.getString("dimension"))), tag.getInt("x"), tag.getInt("y"), tag.getInt("z"), tag.getFloat("yaw"), tag.contains("name") ? tag.getString("name") : "Target Destination", tag.contains("color") ? DyeColor.byId(tag.getInt("color")) : null);
-    }
-
+    /**
+     * @return the target stored in the given data, or {@code null} if the data has no valid dimension
+     */
     public static PortalTarget read(CompoundTag tag){
-        return new PortalTarget(tag);
+        ResourceLocation dimension = tag.contains("dimension") ? ResourceLocation.tryParse(tag.getString("dimension")) : null;
+        if(dimension == null)
+            return null;
+        return new PortalTarget(
+            tag.hasUUID("id") ? tag.getUUID("id") : null,
+            ResourceKey.create(Registries.DIMENSION, dimension),
+            tag.getInt("x"), tag.getInt("y"), tag.getInt("z"),
+            tag.getFloat("yaw"),
+            tag.contains("name") ? tag.getString("name") : "Target Destination",
+            tag.contains("color") ? DyeColor.byId(tag.getInt("color")) : null
+        );
     }
 
     public CompoundTag write(){
         CompoundTag tag = new CompoundTag();
+        tag.putUUID("id", this.id);
         tag.putString("dimension", this.dimension.location().toString());
         tag.putInt("x", this.x);
         tag.putInt("y", this.y);
@@ -64,8 +88,40 @@ public class PortalTarget {
         return tag;
     }
 
+    public PortalTarget withName(String name){
+        return new PortalTarget(this.id, this.dimension, this.x, this.y, this.z, this.yaw, name, this.color);
+    }
+
+    public PortalTarget withColor(DyeColor color){
+        return new PortalTarget(this.id, this.dimension, this.x, this.y, this.z, this.yaw, this.name, color);
+    }
+
+    /**
+     * @return a copy of this target with its own id
+     */
+    public PortalTarget copy(){
+        return new PortalTarget(UUID.randomUUID(), this.dimension, this.x, this.y, this.z, this.yaw, this.name, this.color);
+    }
+
+    /**
+     * Trims the given name and limits it to {@link #MAX_NAME_LENGTH} characters.
+     */
+    public static String limitName(String name){
+        name = name.trim();
+        return name.length() > MAX_NAME_LENGTH ? name.substring(0, MAX_NAME_LENGTH).trim() : name;
+    }
+
     public Optional<Level> getLevel(MinecraftServer server){
         return Optional.ofNullable(server.getLevel(this.dimension));
+    }
+
+    /**
+     * @param color color of a target, {@code null} if it is random
+     * @return the color for the name of the target
+     */
+    public static int getTextColor(DyeColor color){
+        // Black and blue text can't be read on a dark background
+        return color == null ? 0xFFFFFF : color == DyeColor.BLACK ? 0x555555 : color == DyeColor.BLUE ? 0x5555FF : color.getTextColor();
     }
 
     public BlockPos getPos(){
@@ -74,5 +130,23 @@ public class PortalTarget {
 
     public Component getDimensionDisplayName(){
         return this.dimensionDisplayName;
+    }
+
+    @Override
+    public boolean equals(Object o){
+        if(this == o)
+            return true;
+        if(!(o instanceof PortalTarget))
+            return false;
+        PortalTarget other = (PortalTarget)o;
+        return this.id.equals(other.id) && this.dimension.equals(other.dimension)
+            && this.x == other.x && this.y == other.y && this.z == other.z
+            && Float.compare(this.yaw, other.yaw) == 0
+            && this.name.equals(other.name) && this.color == other.color;
+    }
+
+    @Override
+    public int hashCode(){
+        return Objects.hash(this.id, this.dimension, this.x, this.y, this.z, this.yaw, this.name, this.color);
     }
 }
