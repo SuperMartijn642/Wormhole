@@ -1,0 +1,6 @@
+{
+  "model": {
+    "model": "wormhole:block/ender_generator/item",
+    "type": "minecraft:model"
+  }
+}
