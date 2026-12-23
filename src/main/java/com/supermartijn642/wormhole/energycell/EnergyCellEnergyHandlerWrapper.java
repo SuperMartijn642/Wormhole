@@ -1,7 +1,7 @@
 package com.supermartijn642.wormhole.energycell;
 
-import com.supermartijn642.core.block.BaseBlockEntity;
 import com.supermartijn642.wormhole.portal.IEnergyCellEntity;
+import com.supermartijn642.wormhole.portal.PortalGroupBlockEntity;
 import net.neoforged.neoforge.transfer.TransferPreconditions;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
@@ -52,7 +52,7 @@ public class EnergyCellEnergyHandlerWrapper extends SnapshotJournal<Integer> imp
 
     @Override
     protected void onRootCommit(Integer originalState){
-        if(originalState != this.entity.getEnergyStored(false) && this.entity instanceof BaseBlockEntity)
-            ((BaseBlockEntity)this.entity).dataChanged();
+        if(originalState != this.entity.getEnergyStored(false) && this.entity instanceof PortalGroupBlockEntity)
+            ((PortalGroupBlockEntity)this.entity).energyChanged();
     }
 }
