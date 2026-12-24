@@ -180,7 +180,8 @@ public class PortalDisplayRenderer implements CustomBlockEntityRenderer<PortalDi
             if(content.height() > 1){
                 lines.add(new Line(TextComponents.dimension(target.dimension()).get(), ScreenParts.TEXT));
                 if(target.distance() >= 0){
-                    String distance = NumberFormat.getIntegerInstance(getLanguageLocale()).format(target.distance());
+                    // Minecraft's font doesn't have the non-breaking spaces some languages use between digits
+                    String distance = NumberFormat.getIntegerInstance(getLanguageLocale()).format(target.distance()).replace('\u00A0', ' ').replace('\u202F', ' ');
                     lines.add(new Line(TextComponents.translation("wormhole.portal_display.distance", distance).get(), ScreenParts.DIM));
                 }
                 if(content.travelCost() > 0)
