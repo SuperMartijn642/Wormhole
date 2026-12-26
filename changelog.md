@@ -1,3 +1,8 @@
+### Wormhole (Portals) 1.2.1
+- Added Ukrainian and Russian translations (thanks to SMN47!)
+- Fixed portal displays showing a box instead of a space in distances in some languages
+- Fixed crash on startup for Forge 1.14 - 1.20.4
+
 ### Wormhole (Portals) 1.2.0
 - Overhauled all screens:
   - Portal screen now has search, drag to reorder, and shows why a target can't be opened
