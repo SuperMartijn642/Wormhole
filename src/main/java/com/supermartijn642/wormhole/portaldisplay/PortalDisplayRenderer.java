@@ -101,7 +101,7 @@ public class PortalDisplayRenderer implements CustomBlockEntityRenderer<PortalDi
     /**
      * @return the locale of the game's selected language
      */
-    private static Locale getLanguageLocale(){
+    public static Locale getLanguageLocale(){
         String[] code = ClientUtils.getMinecraft().getLanguageManager().getSelected().split("_", 2);
         return code.length == 1 ? Locale.of(code[0]) : Locale.of(code[0], code[1]);
     }
