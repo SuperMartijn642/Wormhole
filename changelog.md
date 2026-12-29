@@ -1,3 +1,9 @@
+### Wormhole (Portals) 1.2.1.1
+- Added config screen with interactive previews of power costs, portals and generators
+- Added option to use different config values per world
+- Config changes now apply immediately, also to placed generators
+- Now requires Papyrus instead of SuperMartijn642's Config Library
+
 ### Wormhole (Portals) 1.2.1
 - Added Ukrainian and Russian translations (thanks to SMN47!)
 - Fixed portal displays showing a box instead of a space in distances in some languages
