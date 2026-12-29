@@ -96,9 +96,10 @@ public abstract class GeneratorBlockEntity extends BaseBlockEntity implements Ti
     private ItemStack burnTimeStack = ItemStack.EMPTY;
 
     protected int energy;
-    protected final int energyCapacity;
-    private final int energyRange;
-    private final int energyTransferLimit;
+    /**
+     * The range which was used last, {@code -1} if the blocks and search position haven't been checked against the range yet
+     */
+    private int lastEnergyRange = -1;
 
     private final Set<BlockPos> portalBlocks = new LinkedHashSet<>();
     private final HashMap<BlockPos,Direction> energyBlocks = new HashMap<>();
@@ -107,12 +108,9 @@ public abstract class GeneratorBlockEntity extends BaseBlockEntity implements Ti
     private int syncDelay = 0;
     private boolean needsSync = false;
 
-    public GeneratorBlockEntity(BaseBlockEntityType<?> blockEntityType, BlockPos pos, BlockState state, int energyCapacity, int energyRange, int energyTransferLimit){
+    public GeneratorBlockEntity(BaseBlockEntityType<?> blockEntityType, BlockPos pos, BlockState state){
         super(blockEntityType, pos, state);
-        this.energyCapacity = energyCapacity;
-        this.energyRange = energyRange;
-        this.energyTransferLimit = energyTransferLimit;
-        this.searchX = this.searchY = this.searchZ = -energyRange;
+        this.searchX = this.searchY = this.searchZ = -this.getEnergyRange();
     }
 
     @Override
@@ -140,6 +138,12 @@ public abstract class GeneratorBlockEntity extends BaseBlockEntity implements Ti
     }
 
     private void findBlocksToCharge(){
+        int range = this.getEnergyRange();
+        if(range != this.lastEnergyRange){
+            this.lastEnergyRange = range;
+            this.limitToRange(range);
+        }
+
         for(int i = 0; i < BLOCKS_PER_TICK; i++){
             BlockPos pos = this.worldPosition.offset(this.searchX, this.searchY, this.searchZ);
 
@@ -169,24 +173,43 @@ public abstract class GeneratorBlockEntity extends BaseBlockEntity implements Ti
             }
 
             this.searchX++;
-            if(this.searchX > this.energyRange){
-                this.searchX = -this.energyRange;
+            if(this.searchX > range){
+                this.searchX = -range;
                 this.searchZ++;
-                if(this.searchZ > this.energyRange){
-                    this.searchZ = -this.energyRange;
+                if(this.searchZ > range){
+                    this.searchZ = -range;
                     this.searchY++;
-                    if(this.searchY > this.energyRange)
-                        this.searchY = -this.energyRange;
+                    if(this.searchY > range)
+                        this.searchY = -range;
                 }
             }
         }
+    }
+
+    /**
+     * Moves the search position inside the range and removes the blocks which are outside of it.
+     */
+    private void limitToRange(int range){
+        this.searchX = Math.min(Math.max(this.searchX, -range), range);
+        this.searchY = Math.min(Math.max(this.searchY, -range), range);
+        this.searchZ = Math.min(Math.max(this.searchZ, -range), range);
+        boolean removedPortals = this.portalBlocks.removeIf(pos -> !this.isInRange(pos, range));
+        boolean removedEnergyBlocks = this.energyBlocks.keySet().removeIf(pos -> !this.isInRange(pos, range));
+        if(removedPortals || removedEnergyBlocks)
+            this.dataChanged();
+    }
+
+    private boolean isInRange(BlockPos pos, int range){
+        return Math.abs(pos.getX() - this.worldPosition.getX()) <= range
+            && Math.abs(pos.getY() - this.worldPosition.getY()) <= range
+            && Math.abs(pos.getZ() - this.worldPosition.getZ()) <= range;
     }
 
     private void transferEnergy(){
         if(this.energy <= 0)
             return;
 
-        int toTransfer = Math.min(this.energyTransferLimit, this.energy);
+        int toTransfer = Math.min(this.getEnergyTransferLimit(), this.energy);
         Set<BlockPos> toRemove = new HashSet<>();
         Set<PortalGroup> groups = Collections.newSetFromMap(new IdentityHashMap<>());
         for(BlockPos pos : this.portalBlocks){
@@ -237,7 +260,8 @@ public abstract class GeneratorBlockEntity extends BaseBlockEntity implements Ti
 
     private void burnFuel(){
         // The client can't determine the burn time itself
-        if(!ItemStack.isSameItemSameComponents(this.stack, this.burnTimeStack)){
+        boolean burnTimeChanged = this.hasBurnTimeChanged() && !this.stack.isEmpty();
+        if(burnTimeChanged || !ItemStack.isSameItemSameComponents(this.stack, this.burnTimeStack)){
             this.burnTimeStack = this.stack.copy();
             this.burnTimePerItem = this.stack.isEmpty() ? 0 : this.getBurnTime(this.stack);
             this.dataChanged();
@@ -252,7 +276,7 @@ public abstract class GeneratorBlockEntity extends BaseBlockEntity implements Ti
         this.idleTicks = 0;
         if(this.burnTime > 0){
             this.burnTime--;
-            this.energy = Math.min(this.energy + this.getEnergyPerTick(), this.energyCapacity);
+            this.energy = Math.min(this.energy + this.getEnergyPerTick(), this.getEnergyCapacity());
             if(this.burnTime == 0){
                 this.totalBurnTime = 0;
                 this.burnItem();
@@ -288,6 +312,13 @@ public abstract class GeneratorBlockEntity extends BaseBlockEntity implements Ti
     protected abstract int getBurnTime(ItemStack stack);
 
     /**
+     * @return whether the burn time of items changed since the last call, because of a change in the config
+     */
+    protected boolean hasBurnTimeChanged(){
+        return false;
+    }
+
+    /**
      * @return whether the given item can be used as fuel
      */
     public abstract boolean isItemValid(ItemStack stack);
@@ -296,6 +327,27 @@ public abstract class GeneratorBlockEntity extends BaseBlockEntity implements Ti
      * @return the energy generated each tick whilst burning an item
      */
     public abstract int getEnergyPerTick();
+
+    /**
+     * @return the energy the generator can store, it can have more than this after the capacity was lowered in the config
+     */
+    public abstract int getEnergyCapacity();
+
+    /**
+     * @return the number of blocks in each direction within which the generator charges portals and machines
+     */
+    public abstract int getEnergyRange();
+
+    private int getEnergyTransferLimit(){
+        return this.getEnergyPerTick() * 2;
+    }
+
+    /**
+     * @return the number of ticks it takes to fill an empty generator
+     */
+    public static int getFillTime(int capacity, int power){
+        return Math.max(1, capacity / power);
+    }
 
     public IItemHandler getItemCapability(){
         return this.itemCapability;
@@ -335,7 +387,7 @@ public abstract class GeneratorBlockEntity extends BaseBlockEntity implements Ti
      * @return whether there is no space for the energy generated in a tick
      */
     public boolean isFull(){
-        return this.energy > Math.max(0, this.energyCapacity - this.getEnergyPerTick());
+        return this.energy > Math.max(0, this.getEnergyCapacity() - this.getEnergyPerTick());
     }
 
     /**
@@ -350,19 +402,12 @@ public abstract class GeneratorBlockEntity extends BaseBlockEntity implements Ti
             if(storage == null || !storage.canReceive())
                 continue;
             // Only simulate, so nothing is actually inserted
-            if(storage.receiveEnergy(this.energyTransferLimit, true) > 0)
+            if(storage.receiveEnergy(this.getEnergyTransferLimit(), true) > 0)
                 return side;
             if(inputSide == null || side == currentSide)
                 inputSide = side;
         }
         return inputSide;
-    }
-
-    /**
-     * @return the number of blocks in each direction within which the generator charges portals and machines
-     */
-    public int getEnergyRange(){
-        return this.energyRange;
     }
 
     public Set<BlockPos> getChargingPortalBlocks(){
@@ -427,9 +472,11 @@ public abstract class GeneratorBlockEntity extends BaseBlockEntity implements Ti
     protected void readData(CompoundTag tag){
         this.energy = tag.getIntOr("energy", 0);
         BlockPos self = this.worldPosition;
-        this.searchX = Math.min(Math.max(tag.getIntOr("searchX", 0) + self.getX(), -this.energyRange), this.energyRange);
-        this.searchY = Math.min(Math.max(tag.getIntOr("searchY", 0) + self.getY(), -this.energyRange), this.energyRange);
-        this.searchZ = Math.min(Math.max(tag.getIntOr("searchZ", 0) + self.getZ(), -this.energyRange), this.energyRange);
+        this.searchX = tag.getIntOr("searchX", 0) + self.getX();
+        this.searchY = tag.getIntOr("searchY", 0) + self.getY();
+        this.searchZ = tag.getIntOr("searchZ", 0) + self.getZ();
+        // Checks the search position and the blocks on the next tick
+        this.lastEnergyRange = -1;
         this.portalBlocks.clear();
         Arrays.stream(tag.getLongArray("portalBlocks").orElseGet(() -> new long[0])).mapToObj(BlockPos::of).map(pos -> pos.offset(self)).forEach(this.portalBlocks::add);
         this.energyBlocks.clear();
@@ -452,7 +499,7 @@ public abstract class GeneratorBlockEntity extends BaseBlockEntity implements Ti
 
     @Override
     public int extractEnergy(int maxExtract, boolean simulate){
-        int extracted = Math.max(0, Math.min(Math.min(this.energy, this.energyTransferLimit), maxExtract));
+        int extracted = Math.max(0, Math.min(Math.min(this.energy, this.getEnergyTransferLimit()), maxExtract));
         if(extracted > 0 && !simulate){
             this.energy -= extracted;
             this.energyChanged();
@@ -462,12 +509,12 @@ public abstract class GeneratorBlockEntity extends BaseBlockEntity implements Ti
 
     @Override
     public int getEnergyStored(){
-        return this.energy;
+        return Math.min(this.energy, this.getEnergyCapacity());
     }
 
     @Override
     public int getMaxEnergyStored(){
-        return this.energyCapacity;
+        return this.getEnergyCapacity();
     }
 
     @Override
