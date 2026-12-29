@@ -1,4 +1,4 @@
-// 1.21.6	2026-12-23T02:20:04.8487572	Core Lib Generators
+// 1.21.6	2026-12-29T18:56:37.9076237	Core Lib Generators
 d80b90152ed1ad34515401c497e01e22624ab051 assets/minecraft/atlases/blocks.json
 30266366664a7527486353861c404fd52e716da2 assets/minecraft/atlases/gui.json
 6fc7e6c3c5d2d40e5ace4b859a75f15c8dec485a assets/wormhole/blockstates/advanced_energy_cell.json
@@ -29,7 +29,7 @@ e525e4ce154888643565a137a297a4c5b5bc66b1 assets/wormhole/items/ender_generator.j
 1ca63ac8e2204ff6ec0cfcdd41bf10fbb9538ecb assets/wormhole/items/portal_stabilizer.json
 d3801660eee598f3590a5e21bf35ebcd2200bff7 assets/wormhole/items/redstone_port.json
 f8dcbc91826f6b3a6b4358a2a7d92d5bd8424956 assets/wormhole/items/target_device.json
-3999341fcfb46fcf03da55ed294bdf9d889e1c2e assets/wormhole/lang/en_us.json
+bd51236864f9cb540413cea85acd2a066dfd266e assets/wormhole/lang/en_us.json
 eb23cec975cc93ef56195c072bc315f2a852e2c3 assets/wormhole/models/block/dimensional_core_off.json
 78d67b21b05187e1a2ac4a7aa9eb031692abec4d assets/wormhole/models/block/dimensional_core_on.json
 13a150a584ede449f4f51af1215ca6c29e9e38d4 assets/wormhole/models/block/energy_cells/advanced_energy_cell_0.json
