@@ -22,18 +22,28 @@ import java.util.Optional;
  */
 public class CoalGeneratorBlockEntity extends GeneratorBlockEntity {
 
+    /**
+     * Number of ticks one piece of coal burns for, as fuel values are only known on the server
+     */
+    public static final int COAL_BURN_TIME = (int)Math.floor(1600 / 2.5);
+
     public CoalGeneratorBlockEntity(BlockPos pos, BlockState state){
-        super(Wormhole.coal_generator_tile,
-            pos,
-            state,
-            WormholeConfig.coalGeneratorCapacity.get(),
-            WormholeConfig.coalGeneratorRange.get(),
-            WormholeConfig.coalGeneratorPower.get() * 2);
+        super(Wormhole.coal_generator_tile, pos, state);
     }
 
     @Override
     public int getEnergyPerTick(){
         return WormholeConfig.coalGeneratorPower.get();
+    }
+
+    @Override
+    public int getEnergyCapacity(){
+        return WormholeConfig.coalGeneratorCapacity.get();
+    }
+
+    @Override
+    public int getEnergyRange(){
+        return WormholeConfig.coalGeneratorRange.get();
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.supermartijn642.wormhole.generator;
 
 import com.supermartijn642.core.gui.BaseContainerType;
 import com.supermartijn642.core.gui.BlockEntityBaseContainer;
+import com.supermartijn642.wormhole.WormholeConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
@@ -20,6 +21,10 @@ public class GeneratorContainer extends BlockEntityBaseContainer<GeneratorBlockE
      */
     private final int[] burnTimes;
     private final ItemStack[] burnTimeStacks;
+    /**
+     * Config values the burn times were determined with
+     */
+    private int burnTimePower, burnTimeEnergyPerPearl;
 
     public GeneratorContainer(BaseContainerType<?> type, Player player, BlockPos pos){
         super(type, player, player.level(), pos);
@@ -85,6 +90,13 @@ public class GeneratorContainer extends BlockEntityBaseContainer<GeneratorBlockE
 
     private int updateBurnTime(int slot){
         if(!this.level.isClientSide() && this.object != null){
+            // The burn times also depend on the config
+            int power = WormholeConfig.enderGeneratorPower.get(), energyPerPearl = WormholeConfig.enderGeneratorEnergyPerPearl.get();
+            if(power != this.burnTimePower || energyPerPearl != this.burnTimeEnergyPerPearl){
+                this.burnTimePower = power;
+                this.burnTimeEnergyPerPearl = energyPerPearl;
+                Arrays.fill(this.burnTimeStacks, ItemStack.EMPTY);
+            }
             ItemStack stack = this.slots.get(slot).getItem();
             if(!ItemStack.isSameItemSameComponents(stack, this.burnTimeStacks[slot])){
                 this.burnTimeStacks[slot] = stack.copy();
