@@ -74,6 +74,13 @@ public abstract class GeneratorBlock extends BaseBlock implements EntityHoldingB
         return shapes;
     }
 
+    /**
+     * @return the translation key for how far a generator reaches, with the range as argument
+     */
+    static String getRangeTranslationKey(int range){
+        return range == 1 ? "wormhole.generator.info.range.one" : "wormhole.generator.info.range";
+    }
+
     protected abstract BaseContainerType<GeneratorContainer> getContainerType();
 
     @Override
@@ -86,7 +93,7 @@ public abstract class GeneratorBlock extends BaseBlock implements EntityHoldingB
     @Override
     protected void appendItemInformation(ItemStack stack, Consumer<Component> info, boolean advanced){
         ItemTooltips.description(info, this.powerTranslationKey, ItemTooltips.gold(EnergyFormat.formatEnergyPerTick(this.power.get())));
-        ItemTooltips.description(info, "wormhole.generator.info.range", ItemTooltips.gold(Integer.toString(this.range.get())));
+        ItemTooltips.description(info, getRangeTranslationKey(this.range.get()), ItemTooltips.gold(Integer.toString(this.range.get())));
 
         CompoundTag tag = stack.get(BaseBlock.TILE_DATA);
         int energy = tag == null || tag.isEmpty() ? 0 : tag.getInt("energy");
