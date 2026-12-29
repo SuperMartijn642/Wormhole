@@ -61,7 +61,8 @@ public class EnergyHolderEnergyStorageWrapper extends SnapshotParticipant<Map<En
 
     @Override
     public long getAmount(){
-        return this.holder.getEnergyStored();
+        // Generators keep the energy above a lowered capacity, which the snapshot needs to see
+        return Math.min(this.holder.getEnergyStored(), this.holder.getMaxEnergyStored());
     }
 
     @Override

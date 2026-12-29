@@ -613,8 +613,16 @@ public class PortalGroup {
     }
 
     public int getIdleEnergyCost(){
+        return getIdleEnergyCost(this.shape.area.size(), WormholeConfig.idlePowerDrain.get(), WormholeConfig.sizePowerDrain.get());
+    }
+
+    /**
+     * @param size number of blocks inside the portal
+     * @return the energy per tick it costs to keep a portal open
+     */
+    public static int getIdleEnergyCost(int size, int idleCost, double sizeCost){
         // Round the total and keep it at 1 or higher, so a small portal never becomes free to keep open
-        double cost = WormholeConfig.idlePowerDrain.get() + this.shape.area.size() * WormholeConfig.sizePowerDrain.get();
+        double cost = idleCost + size * sizeCost;
         return cost > 0 ? Math.max(1, (int)Math.round(cost)) : 0;
     }
 
@@ -735,8 +743,30 @@ public class PortalGroup {
 
     public static int getTeleportCostToTarget(Level world, BlockPos portalCenter, PortalTarget target){
         if(!target.dimension.equals(world.dimension()))
-            return WormholeConfig.travelPowerDrain.get() + WormholeConfig.dimensionPowerDrain.get();
-        double distance = WormholeConfig.distanceCostType.get().apply(Math.sqrt(portalCenter.distSqr(target.getPos())));
-        return (int)Math.min(Integer.MAX_VALUE, WormholeConfig.travelPowerDrain.get() + Math.round(distance * WormholeConfig.distancePowerDrain.get()));
+            return getDimensionTeleportCost(WormholeConfig.travelPowerDrain.get(), WormholeConfig.dimensionPowerDrain.get());
+        double distance = Math.sqrt(portalCenter.distSqr(target.getPos()));
+        return getTeleportCost(distance, WormholeConfig.travelPowerDrain.get(), WormholeConfig.distanceCostType.get(), WormholeConfig.distancePowerDrain.get());
+    }
+
+    /**
+     * @param distance number of blocks between the portal and its target
+     * @return the energy a teleport within the same dimension costs
+     */
+    public static int getTeleportCost(double distance, int travelCost, DistanceCostType type, double distanceCost){
+        return (int)Math.min(Integer.MAX_VALUE, travelCost + Math.round(getDistanceCost(distance, type, distanceCost)));
+    }
+
+    /**
+     * @return the part of the cost of a teleport which is for its distance, before it gets rounded
+     */
+    public static double getDistanceCost(double distance, DistanceCostType type, double distanceCost){
+        return type.apply(distance) * distanceCost;
+    }
+
+    /**
+     * @return the energy a teleport to another dimension costs
+     */
+    public static int getDimensionTeleportCost(int travelCost, int dimensionCost){
+        return travelCost + dimensionCost;
     }
 }
