@@ -48,7 +48,7 @@ public class GeneratorScreen extends BlockEntityBaseContainerWidget<GeneratorBlo
 
     @Override
     protected void addWidgets(GeneratorBlockEntity generator){
-        this.addWidget(new EnergyBarWidget(TEXT_LEFT, 55, TEXT_WIDTH, 9, 21, () -> this.object.energy, () -> this.object.energyCapacity));
+        this.addWidget(new EnergyBarWidget(TEXT_LEFT, 55, TEXT_WIDTH, 9, 21, () -> this.object.energy, () -> this.object.getEnergyCapacity()));
     }
 
     @Override
@@ -130,7 +130,7 @@ public class GeneratorScreen extends BlockEntityBaseContainerWidget<GeneratorBlo
             if(!generator.getStack().isEmpty())
                 tooltips.accept(fuelTooltip("wormhole.generator.screen.stack_energy", generator, generator.getTotalRemainingBurnTime()));
         }else if(this.isMouseIn(LEFT, 79, WIDTH - 2 * LEFT, 26))
-            tooltips.accept(TextComponents.translation("wormhole.generator.info.range", ItemTooltips.gold(Integer.toString(generator.getEnergyRange()))).get());
+            tooltips.accept(TextComponents.translation(GeneratorBlock.getRangeTranslationKey(generator.getEnergyRange()), ItemTooltips.gold(Integer.toString(generator.getEnergyRange()))).get());
     }
 
     private static Component fuelTooltip(String translationKey, GeneratorBlockEntity generator, int ticks){
