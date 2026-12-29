@@ -1,4 +1,4 @@
-// this.cache.versionId	2026-12-23T03:49:34.4966084	Core Lib Generators
+// this.cache.versionId	2026-12-29T19:41:17.9486952	Core Lib Generators
 87ad8e7bab68364c20ebf0c038725e92b5283d60 data\wormhole\advancement\portal.json
 f0fd8feb28e587b7d9017ceb68bc98882a096984 assets\wormhole\models\block\portals\portal_x_pink.json
 5e2aa42d6def91ba8893c58af3cb79c2b4e60c72 assets\wormhole\models\block\portals\portal_z_green.json
@@ -220,7 +220,7 @@ c9335128de0f61e3f8215a46c938573eacc91414 assets\wormhole\blockstates\portal_stab
 aceff24064956fdf29fb3b6899ea5fccd15488fe assets\wormhole\models\block\energy_cells\advanced_energy_cell_10.json
 f7ab24bff71816830bd13338f38378d58e7c2901 data\wormhole\recipe\ender_generator.json
 4c0ce476225b83d749f0bca576599ec2acde97ce data\wormhole\advancement\recipes\misc\coal_generator.json
-3999341fcfb46fcf03da55ed294bdf9d889e1c2e assets\wormhole\lang\en_us.json
+bd51236864f9cb540413cea85acd2a066dfd266e assets\wormhole\lang\en_us.json
 a610ae68b4756659ba94b5cd2668ab59adf08c7b assets\wormhole\models\block\target_cells\basic_target_cell_3.json
 b4533433829194af19e18260e896565b8b6a7cf0 assets\wormhole\models\block\energy_cells\advanced_energy_cell_3.json
 0710dcf4a7e1de1bcdb569504584aa7a5515ce10 assets\wormhole\models\block\portal_stabilizer_off.json

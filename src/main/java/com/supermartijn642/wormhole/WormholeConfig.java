@@ -1,11 +1,14 @@
 package com.supermartijn642.wormhole;
 
-import com.supermartijn642.configlib.api.ConfigBuilders;
-import com.supermartijn642.configlib.api.IConfigBuilder;
+import com.supermartijn642.papyrus.api.ConfigSide;
+import com.supermartijn642.papyrus.api.ConfigValue;
+import com.supermartijn642.papyrus.api.Papyrus;
+import com.supermartijn642.papyrus.api.builder.ConfigBuilder;
+import com.supermartijn642.papyrus.api.condition.Condition;
 import com.supermartijn642.wormhole.portal.DistanceCostType;
+import com.supermartijn642.wormhole.portal.DistanceCostValueType;
 import com.supermartijn642.wormhole.portaldisplay.DisplayScreen;
-
-import java.util.function.Supplier;
+import com.supermartijn642.wormhole.preview.WormholePreviews;
 
 /**
  * Created 10/8/2020 by SuperMartijn642
@@ -21,90 +24,143 @@ public class WormholeConfig {
     // idle = idlePowerDrain + portal size * sizePowerDrain
     // teleport = travelPowerDrain + distanceCostType(target distance) * distancePowerDrain, or travelPowerDrain + dimensionPowerDrain
 
-    public static final Supplier<Boolean> requireCorners;
-    public static final Supplier<Integer> maxPortalSize;
-    public static final Supplier<Boolean> allowInterdimensionalTravel;
-    public static final Supplier<Integer> maxDisplaySize;
-    public static final Supplier<Boolean> requireDimensionalCore;
+    public static final ConfigValue<Integer> maxPortalSize;
+    public static final ConfigValue<Boolean> requireCorners;
+    public static final ConfigValue<Boolean> allowInterdimensionalTravel;
+    public static final ConfigValue<Boolean> requireDimensionalCore;
+    public static final ConfigValue<Integer> maxDisplaySize;
 
-    public static final Supplier<Integer> basicDeviceTargetCount;
-    public static final Supplier<Integer> advancedDeviceTargetCount;
+    public static final ConfigValue<Boolean> requirePower;
+    public static final ConfigValue<Integer> idlePowerDrain;
+    public static final ConfigValue<Double> sizePowerDrain;
+    public static final ConfigValue<Integer> travelPowerDrain;
+    public static final ConfigValue<DistanceCostType> distanceCostType;
+    public static final ConfigValue<Double> distancePowerDrain;
+    public static final ConfigValue<Integer> dimensionPowerDrain;
 
-    public static final Supplier<Boolean> requirePower;
-    public static final Supplier<Integer> idlePowerDrain;
-    public static final Supplier<Double> sizePowerDrain;
-    public static final Supplier<Integer> travelPowerDrain;
-    public static final Supplier<DistanceCostType> distanceCostType;
-    public static final Supplier<Double> distancePowerDrain;
-    public static final Supplier<Integer> dimensionPowerDrain;
+    public static final ConfigValue<Integer> stabilizerEnergyCapacity;
+    public static final ConfigValue<Integer> basicEnergyCellCapacity;
+    public static final ConfigValue<Integer> advancedEnergyCellCapacity;
 
-    public static final Supplier<Integer> stabilizerEnergyCapacity;
-    public static final Supplier<Integer> basicEnergyCellCapacity;
-    public static final Supplier<Integer> advancedEnergyCellCapacity;
+    public static final ConfigValue<Integer> basicDeviceTargetCount;
+    public static final ConfigValue<Integer> advancedDeviceTargetCount;
+    public static final ConfigValue<Integer> stabilizerTargetCapacity;
+    public static final ConfigValue<Integer> basicTargetCellCapacity;
+    public static final ConfigValue<Integer> advancedTargetCellCapacity;
 
-    public static final Supplier<Integer> stabilizerTargetCapacity;
-    public static final Supplier<Integer> basicTargetCellCapacity;
-    public static final Supplier<Integer> advancedTargetCellCapacity;
-
-    public static final Supplier<Integer> coalGeneratorPower;
-    public static final Supplier<Integer> coalGeneratorCapacity;
-    public static final Supplier<Integer> coalGeneratorRange;
-    public static final Supplier<Integer> enderGeneratorPower;
-    public static final Supplier<Integer> enderGeneratorEnergyPerPearl;
-    public static final Supplier<Integer> enderGeneratorCapacity;
-    public static final Supplier<Integer> enderGeneratorRange;
+    public static final ConfigValue<Integer> coalGeneratorPower;
+    public static final ConfigValue<Integer> coalGeneratorCapacity;
+    public static final ConfigValue<Integer> coalGeneratorRange;
+    public static final ConfigValue<Integer> enderGeneratorPower;
+    public static final ConfigValue<Integer> enderGeneratorEnergyPerPearl;
+    public static final ConfigValue<Integer> enderGeneratorCapacity;
+    public static final ConfigValue<Integer> enderGeneratorRange;
 
     static{
-        IConfigBuilder builder = ConfigBuilders.newTomlConfig("wormhole", null, false);
+        ConfigBuilder builder = Papyrus.builder("wormhole", ConfigSide.COMMON);
 
-        builder.push("General");
-        requireCorners = builder.comment("If true, a portal will require frame blocks at its corners. Previously build portals won't be affected.").define("requireCorners", false);
-        maxPortalSize = builder.comment("How big can the area inside a portal be? Higher numbers can impact performance when activating a portal. Previously build portals won't be affected.").define("maxPortalSize", 400, 1, 2000);
-        allowInterdimensionalTravel = builder.comment("Can portals be opened to targets in other dimensions?").define("allowInterdimensionalTravel", true);
-        requireDimensionalCore = builder.comment("Does a portal need a dimensional core to open to targets in other dimensions? Portals made before version 1.2.0 don't need one until their frame is broken.").define("requireDimensionalCore", true);
-        maxDisplaySize = builder.comment("How many blocks wide and high can merged portal displays be? Displays which are already merged won't be affected.").define("maxDisplaySize", 16, 1, DisplayScreen.MAX_SIZE);
+        // The previews must be lambdas rather than method references, so their classes don't get loaded on dedicated servers
+        builder.push("portals").comment("How large portals and displays can be and where portals can go.").icon(() -> Wormhole.portal_frame).perWorld();
+        maxPortalSize = builder.intValue("maxPortalSize").range(1, 2000).defaultValue(400).live().migrateFrom("General.maxPortalSize")
+            .comment("The largest number of blocks inside a portal. Large portals can cause lag when they are activated. Portals built before a change keep working.")
+            .preview(context -> WormholePreviews.largestPortal(context));
+        requireCorners = builder.booleanValue("requireCorners").defaultValue(false).live().migrateFrom("General.requireCorners")
+            .comment("Whether a portal only works with its corners filled in. When this is off, corners are optional: they can be left out, and still become part of the portal when they are there.")
+            .preview(context -> WormholePreviews.corners(context));
+        allowInterdimensionalTravel = builder.booleanValue("allowInterdimensionalTravel").defaultValue(true).live().migrateFrom("General.allowInterdimensionalTravel")
+            .comment("Whether portals can go to targets in another dimension.");
+        requireDimensionalCore = builder.booleanValue("requireDimensionalCore").defaultValue(true).live().migrateFrom("General.requireDimensionalCore")
+            .comment("Whether a portal needs a dimensional core to go to another dimension. Portals made before version 1.2.0 don't need one until their frame is broken.")
+            .condition(Condition.value(allowInterdimensionalTravel))
+            .preview(context -> WormholePreviews.dimensionalCore(context));
+        maxDisplaySize = builder.intValue("maxDisplaySize").range(1, DisplayScreen.MAX_SIZE).defaultValue(16).live().migrateFrom("General.maxDisplaySize")
+            .comment("How many blocks wide and high merged portal displays can be. Displays merged before a change stay as they are.")
+            .preview(context -> WormholePreviews.largestDisplay(context));
         builder.pop();
 
-        builder.push("Target Devices");
-        basicDeviceTargetCount = builder.comment("The maximum number of targets that can be stored in the basic target definition device.").define("basicDeviceTargetCount", 1, 1, 10);
-        advancedDeviceTargetCount = builder.comment("The maximum number of targets that can be stored in the advanced target definition device.").define("advancedDeviceTargetCount", 5, 1, 10);
+        builder.push("power").comment("A portal pays energy every tick while it is open and for every teleport. Teleports cost more over a longer distance or to another dimension.").icon(() -> Wormhole.portal_stabilizer).perWorld()
+            .preview(context -> WormholePreviews.teleportCost(context));
+        requirePower = builder.booleanValue("requirePower").defaultValue(true).live().migrateFrom("Power Consumption.requirePower")
+            .comment("Whether portals use energy to stay open and to teleport.")
+            .preview(context -> WormholePreviews.openPortal(context));
+        Condition powerRequired = Condition.value(requirePower);
+        idlePowerDrain = builder.intValue("idlePowerDrain").range(0, 1000000).defaultValue(0).live().migrateFrom("Power Consumption.idlePowerDrain")
+            .comment("How much energy per tick an open portal uses, whatever its size.")
+            .condition(powerRequired)
+            .preview(context -> WormholePreviews.openPortal(context));
+        sizePowerDrain = builder.doubleValue("sizePowerDrain").range(0, 1000000).defaultValue(0.1).live().migrateFrom("Power Consumption.sizePowerDrain")
+            .comment("How much extra energy per tick an open portal uses for each block inside it.")
+            .condition(powerRequired)
+            .preview(context -> WormholePreviews.openPortal(context));
+        travelPowerDrain = builder.intValue("travelPowerDrain").range(0, 1000000).defaultValue(40).live().migrateFrom("Power Consumption.travelPowerDrain")
+            .comment("How much energy every teleport uses, whatever the distance.")
+            .condition(powerRequired);
+        distanceCostType = builder.value("distanceCostType", new DistanceCostValueType()).defaultValue(DistanceCostType.SQUARE_ROOT).live().migrateFrom("Power Consumption.distanceCostType")
+            .comment("How the distance in blocks counts toward the cost of a teleport. With the square root, long distances stay affordable.")
+            .condition(powerRequired);
+        distancePowerDrain = builder.doubleValue("distancePowerDrain").range(0, 1000000).defaultValue(0.2).live().migrateFrom("Power Consumption.distancePowerDrain")
+            .comment("How much extra energy a teleport uses, multiplied by the distance.")
+            .condition(powerRequired);
+        dimensionPowerDrain = builder.intValue("dimensionPowerDrain").range(0, 1000000).defaultValue(160).live().migrateFrom("Power Consumption.dimensionPowerDrain")
+            .comment("How much extra energy a teleport to another dimension uses, instead of the cost for distance.")
+            .condition(powerRequired);
         builder.pop();
 
-        builder.push("Power Consumption");
-        builder.categoryComment("Power consumption will be calculated as follows:\n" +
-            "Idle power drain = idlePowerDrain + portal size * sizePowerDrain\n" +
-            "Interdimensional teleport power drain = travelPowerDrain + dimensionPowerDrain\n" +
-            "Same dimension teleport power drain = travelPowerDrain + (target distance)^(1/2) * distancePowerDrain\n" +
-            "With 'distanceCostType' set to linear, the last one becomes travelPowerDrain + (target distance) * distancePowerDrain");
-        requirePower = builder.comment("If false, a portal will not require power.").define("requirePower", true);
-        idlePowerDrain = builder.comment("How much power will a portal drain per tick when idle?").define("idlePowerDrain", 0, 0, 1000000);
-        sizePowerDrain = builder.comment("How much idle power does the portal drain per block of its size?").define("sizePowerDrain", 0.1, 0, 1000000d);
-        travelPowerDrain = builder.comment("How much power will be drained when an entity is teleported?").define("travelPowerDrain", 40, 0, 1000000);
-        distanceCostType = builder.comment("Does the power drained for the distance grow with the square root of the distance, or linearly with the distance?").define("distanceCostType", DistanceCostType.SQUARE_ROOT);
-        distancePowerDrain = builder.comment("How much energy is drained when an entity is teleported multiplied by the distance?").define("distancePowerDrain", 0.2, 0, 1000000d);
-        dimensionPowerDrain = builder.comment("How much energy is drained when an entity is teleported to another dimension?").define("dimensionPowerDrain", 160, 0, 1000000);
+        builder.push("energyStorage").comment("The amount of energy that portal stabilizers and energy cells can hold.").icon(() -> Wormhole.basic_energy_cell).perWorld()
+            .preview(context -> WormholePreviews.energyStorage(context));
+        stabilizerEnergyCapacity = builder.intValue("stabilizerEnergyCapacity").range(1, 1000000).defaultValue(2000).live().migrateFrom("Energy Cells.stabilizerEnergyCapacity")
+            .comment("How much energy a portal stabilizer can hold.")
+            .preview(context -> WormholePreviews.stabilizerEnergy(context));
+        basicEnergyCellCapacity = builder.intValue("basicEnergyCellCapacity").range(1, 1000000).defaultValue(4000).live().migrateFrom("Energy Cells.basicEnergyCellCapacity")
+            .comment("How much energy a basic energy cell can hold.")
+            .preview(context -> WormholePreviews.basicCellEnergy(context));
+        advancedEnergyCellCapacity = builder.intValue("advancedEnergyCellCapacity").range(1, 1000000).defaultValue(10000).live().migrateFrom("Energy Cells.advancedEnergyCellCapacity")
+            .comment("How much energy an advanced energy cell can hold.")
+            .preview(context -> WormholePreviews.advancedCellEnergy(context));
         builder.pop();
 
-        builder.push("Energy Cells");
-        stabilizerEnergyCapacity = builder.comment("The amount of energy the portal stabilizer can store.").define("stabilizerEnergyCapacity", 2000, 1, 1000000);
-        basicEnergyCellCapacity = builder.comment("The amount of energy the basic energy cell can store.").define("basicEnergyCellCapacity", 4000, 1, 1000000);
-        advancedEnergyCellCapacity = builder.comment("The amount of energy the advanced energy cell can store.").define("advancedEnergyCellCapacity", 10000, 1, 1000000);
+        builder.push("targets").comment("The number of targets that devices, stabilizers, and target cells can hold.").icon(() -> Wormhole.target_device).perWorld()
+            .preview(context -> WormholePreviews.targets(context));
+        basicDeviceTargetCount = builder.intValue("basicDeviceTargetCount").range(1, 10).defaultValue(1).live().migrateFrom("Target Devices.basicDeviceTargetCount")
+            .comment("How many targets a target definition device can hold.")
+            .preview(context -> WormholePreviews.basicDeviceTargets(context));
+        advancedDeviceTargetCount = builder.intValue("advancedDeviceTargetCount").range(1, 10).defaultValue(5).live().migrateFrom("Target Devices.advancedDeviceTargetCount")
+            .comment("How many targets an advanced target definition device can hold.")
+            .preview(context -> WormholePreviews.advancedDeviceTargets(context));
+        stabilizerTargetCapacity = builder.intValue("stabilizerTargetCapacity").range(1, MAX_TARGET_CAPACITY).defaultValue(1).live().migrateFrom("Target Cells.stabilizerTargetCapacity")
+            .comment("How many targets a portal stabilizer can hold.")
+            .preview(context -> WormholePreviews.stabilizerTargets(context));
+        basicTargetCellCapacity = builder.intValue("basicTargetCellCapacity").range(1, MAX_TARGET_CAPACITY).defaultValue(4).live().migrateFrom("Target Cells.basicTargetCellCapacity")
+            .comment("How many targets a basic target cell can hold.")
+            .preview(context -> WormholePreviews.basicCellTargets(context));
+        advancedTargetCellCapacity = builder.intValue("advancedTargetCellCapacity").range(1, MAX_TARGET_CAPACITY).defaultValue(8).live().migrateFrom("Target Cells.advancedTargetCellCapacity")
+            .comment("How many targets an advanced target cell can hold.")
+            .preview(context -> WormholePreviews.advancedCellTargets(context));
         builder.pop();
 
-        builder.push("Target Cells");
-        stabilizerTargetCapacity = builder.comment("The number of targets the portal stabilizer can store.").define("stabilizerTargetCapacity", 1, 1, MAX_TARGET_CAPACITY);
-        basicTargetCellCapacity = builder.comment("The number of targets the basic target cell can store.").define("basicTargetCellCapacity", 4, 1, MAX_TARGET_CAPACITY);
-        advancedTargetCellCapacity = builder.comment("The number of targets the advanced target cell can store.").define("advancedTargetCellCapacity", 8, 1, MAX_TARGET_CAPACITY);
-        builder.pop();
-
-        builder.push("Generators");
-        coalGeneratorPower = builder.comment("How much energy does the coal generator generate per tick?").define("coalGeneratorPower", 10, 1, 1000000);
-        coalGeneratorCapacity = builder.comment("How much energy can the coal generator store?").define("coalGeneratorCapacity", 2000, 1, 1000000);
-        coalGeneratorRange = builder.comment("How many blocks away can the coal generator charge portals and machines?").define("coalGeneratorRange", 2, 1, 4);
-        enderGeneratorPower = builder.comment("How much energy does the ender generator generate per tick?").define("enderGeneratorPower", 40, 1, 1000000);
-        enderGeneratorEnergyPerPearl = builder.comment("How much energy does the ender generator get from one ender pearl?").define("enderGeneratorEnergyPerPearl", 16000, 1, 1000000000);
-        enderGeneratorCapacity = builder.comment("How much energy can the ender generator store?").define("enderGeneratorCapacity", 8000, 1, 1000000);
-        enderGeneratorRange = builder.comment("How many blocks away can the ender generator charge portals and machines?").define("enderGeneratorRange", 2, 1, 4);
+        builder.push("generators").comment("The power, storage, and range of generators.").icon(() -> Wormhole.coal_generator).perWorld()
+            .preview(context -> WormholePreviews.generators(context));
+        coalGeneratorPower = builder.intValue("coalGeneratorPower").range(1, 1000000).defaultValue(10).live().migrateFrom("Generators.coalGeneratorPower")
+            .comment("How much energy per tick a coal generator makes.")
+            .preview(context -> WormholePreviews.coalGenerator(context));
+        coalGeneratorCapacity = builder.intValue("coalGeneratorCapacity").range(1, 1000000).defaultValue(2000).live().migrateFrom("Generators.coalGeneratorCapacity")
+            .comment("How much energy a coal generator can hold.")
+            .preview(context -> WormholePreviews.coalGenerator(context));
+        coalGeneratorRange = builder.intValue("coalGeneratorRange").range(1, 4).defaultValue(2).live().migrateFrom("Generators.coalGeneratorRange")
+            .comment("How many blocks away a coal generator can send its energy.")
+            .preview(context -> WormholePreviews.coalGenerator(context));
+        enderGeneratorPower = builder.intValue("enderGeneratorPower").range(1, 1000000).defaultValue(40).live().migrateFrom("Generators.enderGeneratorPower")
+            .comment("How much energy per tick an ender generator makes.")
+            .preview(context -> WormholePreviews.enderGenerator(context));
+        enderGeneratorEnergyPerPearl = builder.intValue("enderGeneratorEnergyPerPearl").range(1, 1000000000).defaultValue(16000).live().migrateFrom("Generators.enderGeneratorEnergyPerPearl")
+            .comment("How much energy an ender generator gets from one ender pearl.")
+            .preview(context -> WormholePreviews.enderGenerator(context));
+        enderGeneratorCapacity = builder.intValue("enderGeneratorCapacity").range(1, 1000000).defaultValue(8000).live().migrateFrom("Generators.enderGeneratorCapacity")
+            .comment("How much energy an ender generator can hold.")
+            .preview(context -> WormholePreviews.enderGenerator(context));
+        enderGeneratorRange = builder.intValue("enderGeneratorRange").range(1, 4).defaultValue(2).live().migrateFrom("Generators.enderGeneratorRange")
+            .comment("How many blocks away an ender generator can send its energy.")
+            .preview(context -> WormholePreviews.enderGenerator(context));
         builder.pop();
 
         builder.build();
