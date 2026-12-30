@@ -39,6 +39,7 @@ import com.supermartijn642.wormhole.targetdevice.PortalLink;
 import com.supermartijn642.wormhole.targetdevice.TargetDeviceItem;
 import com.supermartijn642.wormhole.targetdevice.packets.*;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
 
 /**
@@ -118,7 +119,7 @@ public class Wormhole {
 
     public static final CreativeItemGroup ITEM_GROUP = CreativeItemGroup.create("wormhole", () -> advanced_target_device).sortAlphabetically();
 
-    public Wormhole(){
+    public Wormhole(FMLJavaModLoadingContext context){
         CHANNEL.registerMessage(TargetDeviceAddPacket.class, TargetDeviceAddPacket::new, PacketDirection.CLIENT_TO_SERVER, true);
         CHANNEL.registerMessage(TargetDeviceMovePacket.class, TargetDeviceMovePacket::new, PacketDirection.CLIENT_TO_SERVER, true);
         CHANNEL.registerMessage(TargetDeviceRemovePacket.class, TargetDeviceRemovePacket::new, PacketDirection.CLIENT_TO_SERVER, true);
@@ -142,7 +143,7 @@ public class Wormhole {
 
         register();
         if(CommonUtils.getEnvironmentSide().isClient())
-            WormholeClient.register();
+            WormholeClient.register(context);
         registerGenerators();
     }
 

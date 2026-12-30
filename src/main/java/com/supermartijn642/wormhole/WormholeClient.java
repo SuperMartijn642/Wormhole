@@ -55,11 +55,11 @@ public class WormholeClient {
 
     private static final PoseStack POSE_STACK = new PoseStack();
 
-    public static void register(){
+    public static void register(FMLJavaModLoadingContext context){
         // Show how much energy items generate in the screens of the generators
         ItemTooltipEvent.BUS.addListener(e -> GeneratorScreen.addItemTooltip(e.getItemStack(), e.getToolTip()::add));
         // Register the ring for the travel effect, client registries are only writable during their RegisterEvent
-        RegisterEvent.getBus(FMLJavaModLoadingContext.get().getModBusGroup()).addListener(e -> {
+        RegisterEvent.getBus(context.getModBusGroup()).addListener(e -> {
             if(e.getRegistryKey().equals(BuiltInClientRegistries.PARTICLE_PROVIDER.key()))
                 ParticleResources.register((WritableRegistry)BuiltInClientRegistries.PARTICLE_PROVIDER, Wormhole.travel_ring_particle, TravelRingParticle.Provider::new);
         });
