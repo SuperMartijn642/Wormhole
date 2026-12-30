@@ -1,3 +1,6 @@
+### Wormhole (Portals) 1.2.1.2
+- Fixed crash on startup with Forge 67.0.6 and newer
+
 ### Wormhole (Portals) 1.2.1.1
 - Added config screen with interactive previews of power costs, portals and generators
 - Added option to use different config values per world
